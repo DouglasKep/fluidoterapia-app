@@ -2647,8 +2647,8 @@ st.caption(
     "con los intervalos del analizador/laboratorio que procesó la muestra."
 )
 
-hemo_tab, transfusion_tab, plasma_tab, platelet_tab, inr_tab = st.tabs(
-    ["Hemograma y reticulocitos", "Eritrocitos / sangre total", "Plasma", "Plaquetas y crioprecipitado", "INR (cálculo exploratorio)"]
+hemo_tab, hemocalc_tab, inr_tab = st.tabs(
+    ["Interpretación de anemia", "Hemocalculadora transfusional", "INR (cálculo exploratorio)"]
 )
 
 with hemo_tab:
@@ -2812,169 +2812,179 @@ with hemo_tab:
         )
     st.caption("La regeneración indica respuesta medular, no la causa de la anemia. Una muestra, un índice o un umbral aislados pueden inducir a error; confirmar con el laboratorio veterinario y el cuadro clínico.")
 
-with transfusion_tab:
-    st.subheader("Volumen estimado de concentrado eritrocitario o sangre total")
-    st.warning(
-        "La decisión de transfundir depende de signos clínicos, causa y evolución de la anemia, perfusión y comorbilidades; "
-        "no se determina solo con el hematocrito. El objetivo debe fijarlo el veterinario responsable y suele ser mejorar "
-        "la situación clínica, no normalizar automáticamente el hematocrito."
-    )
+with hemocalc_tab:
+    st.subheader("Hemocalculadora transfusional")
     st.caption(
-        "Estimación basada en volumen sanguíneo × peso × diferencia entre Hto objetivo y actual, dividido por el Hto del producto. "
-        "El volumen sanguíneo estimado y la respuesta real varían; la fórmula canina tiene evaluación clínica publicada, "
-        "mientras que la estimación felina debe considerarse orientativa."
+        "Selecciona la especie en el panel lateral, el producto y los datos de la unidad. "
+        "La herramienta estima el volumen y después convierte una velocidad elegida en mL/h y gotas/min."
     )
-    tr_a, tr_b = st.columns(2)
-    with tr_a:
-        tr_weight = st.number_input("Peso del receptor (kg)", min_value=0.01, value=float(weight), step=0.1, key="tx_weight")
-        tr_species_bv = 90.0 if species == "Canino" else 60.0
-        tr_bv = st.number_input(
+    tx_component = st.selectbox(
+        "Hemoderivado",
+        ["Concentrado de eritrocitos", "Sangre total", "Plasma", "Concentrado de plaquetas", "Crioprecipitado"],
+        key="tx_component_unified",
+    )
+    tx_weight = st.number_input("Peso del receptor (kg)", min_value=0.01, value=float(weight), step=0.1, key="tx_weight_unified")
+    tx_volume_ml = 0.0
+
+    if tx_component in {"Concentrado de eritrocitos", "Sangre total"}:
+        st.markdown("#### Volumen de eritrocitos / sangre total")
+        st.caption("Usa el hematocrito medido del producto. Fórmula: peso × volumen sanguíneo estimado × (Hto objetivo − Hto actual) / Hto del producto.")
+        t1, t2, t3 = st.columns(3)
+        with t1:
+            tx_hct_now = st.number_input("Hto del receptor (%)", min_value=0.0, max_value=100.0, value=0.0, step=0.1, key="tx_hct_now_unified")
+        with t2:
+            tx_hct_goal = st.number_input("Hto objetivo (%)", min_value=0.0, max_value=100.0, value=0.0, step=0.1, key="tx_hct_goal_unified")
+        with t3:
+            default_product_hct = 60.0 if species == "Canino" else 45.0
+            tx_hct_unit = st.number_input(
+                "Hto del producto (%)", min_value=0.1, max_value=100.0, value=default_product_hct,
+                step=1.0, key="tx_hct_unit_unified",
+                help="Los valores iniciales son solo orientativos. Sustitúyelos por el Hto real de la bolsa/unidad."
+            )
+        default_bv = 90.0 if species == "Canino" else 60.0
+        tx_bv = st.number_input(
             "Volumen sanguíneo estimado (mL/kg)", min_value=1.0, max_value=150.0,
-            value=tr_species_bv, step=1.0, key="tx_blood_volume",
-            help="Referencia inicial: perro 90 mL/kg; gato 60 mL/kg. Ajusta al protocolo clínico y al paciente. Las fuentes publican estimaciones distintas, especialmente en gatos."
+            value=default_bv, step=1.0, key="tx_bv_unified",
+            help="Valor editable; las publicaciones difieren, especialmente en gatos."
         )
-        tr_product = st.selectbox(
-            "Producto", ["Concentrado eritrocitario", "Sangre total"], key="tx_product"
-        )
-    with tr_b:
-        tr_hct_patient = st.number_input("Hematocrito actual del receptor (%)", min_value=0.0, max_value=100.0, value=0.0, step=0.1, key="tx_hct_patient")
-        tr_hct_target = st.number_input("Hematocrito objetivo (%)", min_value=0.0, max_value=100.0, value=0.0, step=0.1, key="tx_hct_target")
-        tr_hct_product = st.number_input(
-            "Hematocrito del producto (%)", min_value=0.1, max_value=100.0, value=60.0,
-            step=1.0, key="tx_hct_product",
-            help="Introduce el Hto medido de la bolsa/unidad. No uses un valor supuesto si el banco de sangre informa el real."
-        )
-    if tr_hct_patient > 0 and tr_hct_target > 0 and tr_hct_product > 0:
-        if tr_hct_target <= tr_hct_patient:
-            st.info("El hematocrito objetivo debe ser mayor que el actual para estimar un volumen de reposición eritrocitaria.")
+        if tx_hct_now > 0 and tx_hct_goal > tx_hct_now and tx_hct_unit > 0:
+            tx_volume_ml = tx_weight * tx_bv * (tx_hct_goal - tx_hct_now) / tx_hct_unit
+            st.metric("Volumen estimado", f"{tx_volume_ml:.1f} mL", f"{tx_volume_ml / tx_weight:.1f} mL/kg")
+            st.info("La guía de BSAnimal da como regla aproximada que 10 mL/kg de concentrado de eritrocitos eleva el Hto alrededor de 5–8%; el objetivo debe ser el mínimo necesario según respuesta clínica.")
+        elif tx_hct_now > 0 and tx_hct_goal <= tx_hct_now:
+            st.warning("El Hto objetivo debe superar al actual para estimar un volumen de reposición eritrocitaria.")
         else:
-            tr_volume = tr_weight * tr_bv * (tr_hct_target - tr_hct_patient) / tr_hct_product
-            st.metric("Volumen estimado", f"{tr_volume:.1f} mL", f"{tr_volume / tr_weight:.1f} mL/kg")
-            st.caption(
-                f"Fórmula: peso × volumen sanguíneo estimado × (Hto objetivo − Hto actual) / Hto del producto. "
-                f"Producto seleccionado: {tr_product.lower()}. Resultado matemático: {tr_volume:.1f} mL."
-            )
-            st.info(
-                "Reevalúa durante y después de la transfusión con exploración, PCV/Hto y respuesta clínica; "
-                "la hemorragia o hemólisis en curso, la expansión de volumen y la recuperación del paciente pueden cambiar el resultado esperado."
-            )
-    else:
-        st.info("Introduce Hto actual, objetivo y Hto medido del producto para calcular el volumen estimado.")
+            st.info("Introduce Hto actual y objetivo para estimar el volumen.")
 
-    st.markdown("**Antes de iniciar:** confirma grupo sanguíneo compatible y prueba cruzada según especie, historial y protocolo; "
-                "usa equipo con filtro y monitoriza al paciente para detectar reacciones. La calculadora no selecciona donante, "
-                "indicación, velocidad de administración ni objetivo terapéutico.")
-    with st.expander("Fuentes y límites de la estimación transfusional"):
-        st.markdown(
-            "- [ISFM 2021 — consenso de recogida y administración de sangre/productos en gatos](https://doi.org/10.1177/1098612X211007071): "
-            "la decisión se basa en condición clínica y causa de anemia, no en un umbral de PCV aislado; aborda tipificación, compatibilidad y monitorización.\n"
-            "- [Short et al. 2012 — precisión de fórmulas para predecir el aumento de PCV en perros](https://doi.org/10.1111/j.1476-4431.2012.00773.x): "
-            "estudio clínico que encontró buen desempeño de la fórmula con 90 mL/kg y del cálculo simplificado por incremento de PCV en perros.\n"
-            "- [AVHTM TRACS — prevención y monitorización de reacciones transfusionales](https://doi.org/10.1111/vec.13045): "
-            "consenso de pequeños animales sobre seguridad y vigilancia durante la transfusión."
+    elif tx_component == "Plasma":
+        st.markdown("#### Volumen de plasma")
+        plasma_basis = st.selectbox(
+            "Base de cálculo",
+            ["Pauta orientativa BSAnimal: 10 mL/kg", "Caso grave con hipotensión refractaria (20–60 mL/kg)", "Otra pauta indicada por el veterinario"],
+            key="tx_plasma_basis",
         )
+        if plasma_basis.startswith("Pauta orientativa"):
+            tx_plasma_dose = 10.0
+            st.caption("La guía de BSAnimal describe 10 mL/kg; en casos refractarios puede repetirse según la respuesta y el protocolo.")
+        elif plasma_basis.startswith("Caso grave"):
+            tx_plasma_dose = st.number_input("Dosis seleccionada dentro del rango (mL/kg)", min_value=20.0, max_value=60.0, value=20.0, step=1.0, key="tx_plasma_severe_dose")
+            st.warning("Selecciona esta opción solo si el veterinario responsable ha establecido esa indicación. No es una dosis automática para cualquier paciente con hipotensión.")
+        else:
+            tx_plasma_dose = st.number_input("Dosis prescrita (mL/kg)", min_value=0.1, max_value=100.0, value=10.0, step=0.5, key="tx_plasma_custom_dose")
+        tx_volume_ml = tx_weight * tx_plasma_dose
+        st.metric("Volumen de plasma calculado", f"{tx_volume_ml:.1f} mL", f"{tx_plasma_dose:.1f} mL/kg")
+        st.caption("La dosis publicada varía entre protocolos y productos. El plasma no es una forma eficiente de corregir hipoalbuminemia y puede añadir una carga de volumen importante.")
+
+    elif tx_component == "Concentrado de plaquetas":
+        st.markdown("#### Volumen de concentrado de plaquetas")
+        if species == "Canino":
+            platelet_basis = st.selectbox(
+                "Dosis de referencia BSAnimal (caninos)",
+                ["40 mL/10 kg (extremo inferior)", "55 mL/10 kg (punto medio)", "70 mL/10 kg (extremo superior)", "Usar pauta del banco (mL/kg)"],
+                key="tx_platelet_basis",
+            )
+            if platelet_basis.startswith("40"):
+                tx_platelet_dose = 4.0
+            elif platelet_basis.startswith("55"):
+                tx_platelet_dose = 5.5
+            elif platelet_basis.startswith("70"):
+                tx_platelet_dose = 7.0
+            else:
+                tx_platelet_dose = st.number_input("Dosis indicada (mL/kg)", min_value=0.1, max_value=30.0, value=4.0, step=0.5, key="tx_platelet_custom")
+            st.caption("Referencia de BSAnimal: una unidad de concentrado de plaquetas de 40–70 mL por cada 10 kg; el aumento esperado es variable y puede no reflejarse bien en el contador automático.")
+        else:
+            st.warning("La pauta de concentrado de plaquetas citada aquí por BSAnimal es canina. Para gatos, usa únicamente la dosis y el producto indicados por el banco de sangre felino.")
+            tx_platelet_dose = st.number_input("Dosis indicada por el banco (mL/kg)", min_value=0.0, max_value=30.0, value=0.0, step=0.5, key="tx_platelet_feline_dose")
+        if tx_platelet_dose > 0:
+            tx_volume_ml = tx_weight * tx_platelet_dose
+            st.metric("Volumen calculado", f"{tx_volume_ml:.1f} mL", f"{tx_platelet_dose:.1f} mL/kg")
+
+    else:
+        st.markdown("#### Volumen de crioprecipitado")
+        if species == "Canino":
+            cryo_basis = st.selectbox("Dosis de referencia BSAnimal (caninos)", ["4 mL/kg", "4,5 mL/kg", "5 mL/kg", "Otra pauta indicada"], key="tx_cryo_basis")
+            if cryo_basis == "4 mL/kg":
+                tx_cryo_dose = 4.0
+            elif cryo_basis == "4,5 mL/kg":
+                tx_cryo_dose = 4.5
+            elif cryo_basis == "5 mL/kg":
+                tx_cryo_dose = 5.0
+            else:
+                tx_cryo_dose = st.number_input("Dosis indicada (mL/kg)", min_value=0.1, max_value=30.0, value=4.0, step=0.5, key="tx_cryo_custom")
+            st.caption("BSAnimal describe 4–5 mL/kg para perros; el manual especifica que su crioprecipitado canino debe usarse solo en perros.")
+            tx_volume_ml = tx_weight * tx_cryo_dose
+            st.metric("Volumen calculado", f"{tx_volume_ml:.1f} mL", f"{tx_cryo_dose:.1f} mL/kg")
+        else:
+            st.warning("La referencia BSAnimal consultada es para crioprecipitado canino. No extrapoles esa pauta a gatos; introduce únicamente una dosis felina confirmada por el banco de sangre.")
+            tx_cryo_dose = st.number_input("Dosis felina indicada (mL/kg)", min_value=0.0, max_value=30.0, value=0.0, step=0.5, key="tx_cryo_feline_dose")
+            if tx_cryo_dose > 0:
+                tx_volume_ml = tx_weight * tx_cryo_dose
+                st.metric("Volumen calculado", f"{tx_volume_ml:.1f} mL", f"{tx_cryo_dose:.1f} mL/kg")
+
+    if tx_volume_ml > 0:
+        st.divider()
+        st.markdown("#### Velocidad y gotas por gravedad")
+        tx_rate_modes = ["Inicio de monitorización (primeros 15–30 min)", "Paciente normovolémico", "Riesgo de sobrecarga de volumen"]
+        if tx_component in {"Concentrado de eritrocitos", "Sangre total"}:
+            tx_rate_modes.append("Shock hipovolémico por hemorragia aguda (entorno intensivo)")
+        tx_rate_mode = st.selectbox("Situación de administración", tx_rate_modes, key="tx_rate_mode")
+        if tx_rate_mode.startswith("Inicio"):
+            rate_low, rate_high, rate_default = 0.25, 0.5, 0.5
+        elif tx_rate_mode == "Riesgo de sobrecarga de volumen":
+            rate_low, rate_high, rate_default = 1.0, 3.0, 1.0
+        elif tx_rate_mode.startswith("Shock"):
+            rate_low, rate_high, rate_default = 20.0, 60.0, 20.0
+            st.warning("La guía reserva estas velocidades para hemorragia aguda con shock y monitorización intensiva; puede requerirse ECG y control de calcio.")
+        elif tx_component == "Crioprecipitado":
+            rate_low, rate_high, rate_default = 2.0, 4.0, 3.0
+        elif tx_component == "Concentrado de plaquetas" and species == "Canino":
+            rate_low, rate_high, rate_default = 5.0, 5.0, 5.0
+        elif species == "Canino":
+            rate_low, rate_high, rate_default = 5.0, 10.0, 7.5
+        else:
+            rate_low, rate_high, rate_default = 3.0, 5.0, 4.0
+        rate_columns = st.columns(3)
+        with rate_columns[0]:
+            if rate_low == rate_high:
+                tx_rate = rate_default
+                st.metric("Velocidad (mL/kg/h)", f"{tx_rate:.1f}")
+            else:
+                tx_rate = st.number_input(
+                    "Velocidad elegida (mL/kg/h)", min_value=rate_low, max_value=rate_high,
+                    value=rate_default, step=0.1, key="tx_rate_value"
+                )
+        with rate_columns[1]:
+            tx_drop_factor = st.selectbox("Equipo", ["10 gotas/mL", "15 gotas/mL", "20 gotas/mL", "60 gotas/mL"], index=2, key="tx_drop_factor")
+        with rate_columns[2]:
+            drop_factor = int(tx_drop_factor.split()[0])
+            tx_total_ml_hr = tx_weight * tx_rate
+            tx_drops_min = tx_total_ml_hr * drop_factor / 60
+            st.metric("Ritmo", f"{tx_total_ml_hr:.1f} mL/h", f"{tx_drops_min:.0f} gotas/min")
+        tx_duration_hr = tx_volume_ml / tx_total_ml_hr if tx_total_ml_hr > 0 else 0
         st.caption(
-            "El volumen sanguíneo de referencia no es único entre publicaciones. Para gatos se usa 60 mL/kg como valor inicial editable; "
-            "la cifra y la fórmula deben ajustarse a la unidad concreta, al protocolo del hospital y al contexto clínico. "
-            "Esta pestaña estima eritrocitos/sangre total; plasma, plaquetas y crioprecipitado tienen sus propias pestañas de cálculo. "
-            "La aplicación no calcula velocidad de infusión."
+            f"Tiempo teórico a esta velocidad constante: {tx_duration_hr:.2f} h. "
+            "La fase inicial lenta dura 15–30 minutos y luego se reevalúa; el ritmo debe ajustarse a la respuesta y a las instrucciones del producto."
         )
+        if tx_rate_mode == "Paciente normovolémico":
+            if tx_component == "Crioprecipitado":
+                st.caption("Referencia BSAnimal para crioprecipitado: 2–4 mL/kg/h tras la fase inicial lenta.")
+            elif tx_component == "Concentrado de plaquetas" and species == "Canino":
+                st.caption("Referencia BSAnimal para perros normovolémicos: 5 mL/kg/h.")
+            else:
+                st.caption("Referencia del manual BSAnimal: perros normovolémicos 5–10 mL/kg/h; gatos 3–5 mL/kg/h.")
+        elif tx_rate_mode == "Riesgo de sobrecarga de volumen":
+            st.caption("Referencia del manual BSAnimal: 1–3 mL/kg/h, empezar en el extremo bajo y reevaluar estrechamente.")
+        elif tx_rate_mode.startswith("Inicio"):
+            st.caption("Referencia del manual BSAnimal: 0,25–0,5 mL/kg/h durante 15–30 min para vigilar reacciones, salvo excepciones clínicas como shock hemorrágico agudo.")
+        st.warning("El cálculo de gotas supone flujo por gravedad y el factor de goteo seleccionado. Usa el equipo real indicado por el fabricante; monitoriza reacciones y sobrecarga. No transfundir sin decisión veterinaria, compatibilidad/selección del producto y protocolo del centro.")
 
-with plasma_tab:
-    st.subheader("Cálculo de volumen de plasma")
-    st.warning(
-        "Introduce la dosis en mL/kg que haya indicado el veterinario responsable o el protocolo del hospital. "
-        "El cálculo no determina por sí solo si está indicado administrar plasma ni selecciona una dosis."
-    )
-    pl_a, pl_b = st.columns(2)
-    with pl_a:
-        plasma_weight = st.number_input("Peso del receptor (kg)", min_value=0.01, value=float(weight), step=0.1, key="plasma_weight")
-        plasma_product = st.selectbox(
-            "Producto plasmático", ["Plasma fresco congelado", "Plasma congelado", "Crioprecipitado pobre en plasma"],
-            key="plasma_product"
-        )
-    with pl_b:
-        plasma_dose = st.number_input(
-            "Dosis indicada (mL/kg)", min_value=0.0, max_value=100.0, value=0.0, step=0.5,
-            key="plasma_dose", help="Introduce la pauta ya decidida por el veterinario o el protocolo transfusional local."
-        )
-        plasma_bag_ml = st.number_input(
-            "Volumen por bolsa/unidad (mL, opcional)", min_value=0.0, max_value=2000.0, value=0.0,
-            step=10.0, key="plasma_bag_ml", help="Si lo introduces, se estima el número de bolsas; verifica siempre el volumen real del producto."
-        )
-    if plasma_dose > 0:
-        plasma_total_ml = plasma_weight * plasma_dose
-        st.metric("Volumen total calculado", f"{plasma_total_ml:.1f} mL", f"{plasma_dose:.1f} mL/kg")
-        if plasma_bag_ml > 0:
-            st.metric("Bolsas equivalentes", f"{plasma_total_ml / plasma_bag_ml:.2f}")
-        st.caption(f"Producto: {plasma_product}. Fórmula aritmética: peso × dosis prescrita ({plasma_dose:g} mL/kg).")
-        st.info(
-            "Las publicaciones y protocolos no usan siempre la misma dosis. Por ejemplo, Cornell describe 6–12 mL/kg para plasma; "
-            "confirma producto, indicación, objetivo, compatibilidad y volumen con el banco de sangre y el veterinario responsable. "
-            "El plasma no es una forma eficiente de corregir hipoalbuminemia y puede añadir una carga de volumen importante."
-        )
-    else:
-        st.info("Introduce la dosis prescrita en mL/kg para calcular el volumen total.")
-    with st.expander("Fuentes y alcance del cálculo de plasma"):
+    with st.expander("Fuente y límites de estas pautas"):
         st.markdown(
-            "- [Cornell University — Transfusion Guidelines](https://www.vet.cornell.edu/animal-health-diagnostic-center/laboratories/comparative-coagulation/clinical-topics/transfusion-guidelines): "
-            "publica dosis orientativas y usos de plasma, crioprecipitado y otros componentes.\n"
-            "- [ISFM 2021 — consenso felino de transfusión](https://doi.org/10.1177/1098612X211007071): aborda selección de producto, tipificación, compatibilidad y administración segura en gatos.\n"
-            "- [AVHTM TRACS — prevención y monitorización de reacciones](https://doi.org/10.1111/vec.13045): consenso de seguridad transfusional en pequeños animales."
+            "- [BSAnimal — Manual de medicina transfusional](https://bsanimal.eu/template/bsanimal/content/vets/haemotherapy/220203_ES.pdf): dosis y ritmos específicos descritos por ese banco, incluidos concentrado de plaquetas y crioprecipitado canino.\n"
+            "- [ISFM 2021 — consenso de transfusión felina](https://doi.org/10.1177/1098612X211007071): selección/compatibilidad y manejo transfusional en gatos.\n"
+            "- [Cornell — guías transfusionales](https://www.vet.cornell.edu/animal-health-diagnostic-center/laboratories/comparative-coagulation/clinical-topics/transfusion-guidelines): referencias adicionales por producto."
         )
-        st.caption("La app calcula el volumen a partir de una pauta ya seleccionada; no calcula corrección de factores, albúmina ni objetivos de coagulación.")
-
-with platelet_tab:
-    st.subheader("Plaquetas y crioprecipitado")
-    st.caption(
-        "Estos productos se dosifican en unidades; la concentración y la definición de unidad varían entre bancos. "
-        "Confirma el contenido real de la bolsa antes de utilizar el resultado."
-    )
-    unit_a, unit_b = st.columns(2)
-    with unit_a:
-        platelet_weight = st.number_input("Peso para cálculo de plaquetas (kg)", min_value=0.01, value=float(weight), step=0.1, key="platelet_weight")
-        platelet_confirm = st.checkbox("Tengo indicación y dosis/unidad confirmadas por el veterinario y el banco de sangre", key="platelet_confirm")
-    with unit_b:
-        platelet_units_per_10kg = st.number_input(
-            "Unidades por 10 kg indicadas", min_value=0.0, max_value=10.0, value=0.0, step=0.25,
-            key="platelet_units_per_10kg", help="Referencia publicada para concentrado o plasma rico en plaquetas: 1 unidad/10 kg; introduce la pauta confirmada para este producto."
-        )
-        platelet_bag_ml = st.number_input("Volumen por unidad (mL, opcional)", min_value=0.0, max_value=2000.0, value=0.0, step=5.0, key="platelet_bag_ml")
-    if platelet_confirm and platelet_units_per_10kg > 0:
-        platelet_units = platelet_weight / 10 * platelet_units_per_10kg
-        st.metric("Unidades calculadas", f"{platelet_units:.2f}")
-        if platelet_bag_ml > 0:
-            st.metric("Volumen equivalente", f"{platelet_units * platelet_bag_ml:.1f} mL")
-        st.caption("No se redondean unidades automáticamente: consulta al banco de sangre para el producto disponible y la preparación apropiada.")
-    else:
-        st.info("Confirma la indicación e introduce las unidades por 10 kg para calcular el número estimado de unidades.")
-
-    st.divider()
-    st.subheader("Crioprecipitado")
-    cryo_a, cryo_b = st.columns(2)
-    with cryo_a:
-        cryo_weight = st.number_input("Peso para cálculo de crioprecipitado (kg)", min_value=0.01, value=float(weight), step=0.1, key="cryo_weight")
-        cryo_confirm = st.checkbox("Tengo indicación y pauta confirmadas para este producto", key="cryo_confirm")
-    with cryo_b:
-        cryo_units_per_10kg = st.number_input(
-            "Unidades por 10 kg indicadas", min_value=0.0, max_value=10.0, value=0.0, step=0.25,
-            key="cryo_units_per_10kg", help="Referencia clínica publicada: 1 unidad/10 kg para algunas indicaciones; verifica la definición de unidad del proveedor."
-        )
-    if cryo_confirm and cryo_units_per_10kg > 0:
-        cryo_units = cryo_weight / 10 * cryo_units_per_10kg
-        st.metric("Unidades calculadas", f"{cryo_units:.2f}")
-        st.caption("El contenido por unidad depende del proveedor; esta estimación no calcula actividad de factor VIII, vWF ni fibrinógeno.")
-    else:
-        st.info("Confirma la indicación e introduce las unidades por 10 kg para calcular unidades estimadas.")
-    with st.expander("Fuentes y límites de plaquetas/crioprecipitado"):
-        st.markdown(
-            "- [Cornell University — Transfusion Guidelines](https://www.vet.cornell.edu/animal-health-diagnostic-center/laboratories/comparative-coagulation/clinical-topics/transfusion-guidelines): "
-            "incluye dosis por kg o por unidad para componentes plaquetarios, plasma y crioprecipitado.\n"
-            "- [Abrams-Ogg 2003 — dosis y desencadenantes de transfusión de plaquetas en perros y gatos](https://pubmed.ncbi.nlm.nih.gov/14664205/): "
-            "revisión clínica; señala la evidencia limitada y propone 1 unidad/10 kg como referencia cuando el producto está disponible.\n"
-            "- [ISFM 2021 — consenso felino de transfusión](https://doi.org/10.1177/1098612X211007071): seguridad, compatibilidad y manejo transfusional en gatos."
-        )
-        st.caption("La evidencia y disponibilidad de componentes plaquetarios son limitadas; no se calcula un aumento esperado del recuento ni se recomienda una transfusión profiláctica.")
+        st.caption("Las dosis de BSAnimal corresponden a su manual/productos y no son consenso universal. La decisión de transfundir, el producto, la pauta y la velocidad final deben confirmarse con el banco de sangre y el veterinario responsable.")
 
 with inr_tab:
     st.subheader("Cálculo matemático de INR")
