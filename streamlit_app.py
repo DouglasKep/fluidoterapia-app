@@ -2647,8 +2647,8 @@ st.caption(
     "con los intervalos del analizador/laboratorio que procesó la muestra."
 )
 
-hemo_tab, hemocalc_tab, inr_tab = st.tabs(
-    ["Interpretación de anemia", "Hemocalculadora transfusional", "INR (cálculo exploratorio)"]
+hemo_tab, hemocalc_tab, pt_tab = st.tabs(
+    ["Interpretación de anemia", "Hemocalculadora transfusional", "Coagulación — IDEXX Coag Dx"]
 )
 
 with hemo_tab:
@@ -2986,36 +2986,59 @@ with hemocalc_tab:
         )
         st.caption("Las dosis de BSAnimal corresponden a su manual/productos y no son consenso universal. La decisión de transfundir, el producto, la pauta y la velocidad final deben confirmarse con el banco de sangre y el veterinario responsable.")
 
-with inr_tab:
-    st.subheader("Cálculo matemático de INR")
-    st.error(
-        "Limitación importante: el INR no está suficientemente validado para perros y gatos. "
-        "ASVCP no recomienda reportarlo de forma rutinaria; el ISI del reactivo y el PT normal geométrico "
-        "requieren validación/calibración local para la especie. No uses un objetivo humano de INR para ajustar tratamiento veterinario."
+with pt_tab:
+    st.subheader("Interpretación de PT y aPTT — IDEXX Coag Dx")
+    st.caption("El equipo ya compara el resultado con el intervalo del cartucho. Este apartado sirve para orientar la interpretación clínica, no para repetir la etiqueta de alto/bajo.")
+    st.markdown("### Mapa de las vías y factores")
+    st.markdown(
+        "| Vía | Factores evaluados principalmente | Prueba de cribado más sensible |\n"
+        "|---|---|---|\n"
+        "| Extrínseca | VII | PT |\n"
+        "| Intrínseca/de contacto | XII, XI, IX, VIII | aPTT |\n"
+        "| Común | X, V, II (protrombina), I (fibrinógeno) | PT y aPTT |"
     )
-    st.caption("Cálculo disponible solo como resultado matemático exploratorio usando datos validados por el laboratorio para la especie y el reactivo.")
-    inr_confirm = st.checkbox(
-        "Confirmo que el laboratorio ha validado para esta especie el ISI y la media geométrica del PT normal del reactivo usado.",
-        key="inr_vet_local_validation",
+    st.caption("Es un esquema de laboratorio. La coagulación in vivo es una red integrada; PT/aPTT no miden por sí solos la hemostasia completa ni la función plaquetaria.")
+    st.markdown("### Lectura conjunta de PT y aPTT")
+    st.markdown(
+        "| Patrón | Orientación inicial (no diagnóstico) | Qué valorar/confirmar |\n"
+        "|---|---|---|\n"
+        "| PT prolongado; aPTT normal | Vía extrínseca, especialmente VII; cambios iniciales por déficit de vitamina K pueden prolongar primero PT | Repetir muestra; historia de rodenticidas/fármacos; actividad de factores y perfil hepático según el caso |\n"
+        "| PT normal; aPTT prolongado | Vía intrínseca: VIII, IX, XI o XII; XII bajo puede alargar aPTT sin tendencia hemorrágica | Factor VIII/IX/XI/XII; vWD si procede; interpretar junto a signos clínicos |\n"
+        "| PT y aPTT prolongados | Vía común, deficiencia múltiple, déficit de vitamina K avanzado, hepatopatía o consumo/DIC, entre otras causas | Fibrinógeno, plaquetas, D-dímero y pruebas dirigidas a la causa |\n"
+        "| Ambos dentro de intervalo | No descarta enfermedad de plaquetas, vWD, déficit leve ni otros trastornos | Hemograma/frotis, evaluación de sangrado primario y pruebas específicas si hay sospecha |"
     )
-    inr_a, inr_b, inr_c = st.columns(3)
-    with inr_a:
-        inr_pt = st.number_input("PT del paciente (s)", min_value=0.0, value=0.0, step=0.1, key="vet_inr_pt")
-    with inr_b:
-        inr_mnpt = st.number_input("Media geométrica normal del PT (s)", min_value=0.0, value=0.0, step=0.1, key="vet_inr_mnpt")
-    with inr_c:
-        inr_isi = st.number_input("ISI del reactivo", min_value=0.0, value=0.0, step=0.01, key="vet_inr_isi")
-    if inr_confirm and inr_pt > 0 and inr_mnpt > 0 and inr_isi > 0:
-        vet_inr_result = (inr_pt / inr_mnpt) ** inr_isi
-        st.metric("INR calculado (exploratorio)", f"{vet_inr_result:.2f}")
-        st.caption("Fórmula: INR = (PT paciente / media geométrica del PT normal) ^ ISI.")
-    elif inr_confirm:
-        st.info("Introduce PT del paciente, media geométrica normal e ISI positivos para efectuar el cálculo.")
-    else:
-        st.info("El cálculo se habilita tras confirmar la validación local veterinaria de los datos del reactivo.")
-    with st.expander("Fuente de coagulación"):
+    st.info("El IDEXX Coag Dx puede medir PT y aPTT con cartuchos distintos, tanto en sangre fresca como citratada. Confirma cuál cartucho se utilizó: los intervalos dependen del cartucho y de la especie.")
+    with st.expander("Tratamiento: ejemplos por diagnóstico confirmado, no por el PT/aPTT aislado", expanded=True):
         st.markdown(
-            "- [ASVCP QALS Guideline, versión 3.0](https://doi.org/10.1111/vcp.12810): el INR veterinario no está suficientemente validado; "
-            "la calibración humana puede no ser adecuada para especies domésticas y no se recomienda proporcionar INR de rutina."
+            "| Diagnóstico confirmado/sospecha clínica fundada | Enfoque terapéutico que puede considerar el veterinario |\n"
+            "|---|---|\n"
+            "| Intoxicación por rodenticida anticoagulante con déficit de vitamina K (perro o gato) | Fitomenadiona (vitamina K1) y, si hay hemorragia clínicamente relevante, soporte hemostático con plasma según estado y disponibilidad. La pauta depende del tóxico, gravedad y respuesta; controlar PT tras completar el curso. |\n"
+            "| Hemofilia A o enfermedad de von Willebrand (evidencia y uso de crioprecipitado mejor establecidos en perro) | Producto rico en factor VIII/vWF, como crioprecipitado, especialmente ante hemorragia o procedimiento; no se indica por un aPTT prolongado sin identificar la causa. |\n"
+            "| Hemofilia B (déficit de IX), hepatopatía, DIC u otra deficiencia | Tratamiento dirigido a la causa y componente/plasma elegido por el veterinario o banco de sangre. El producto y la pauta no se deducen solo del patrón PT/aPTT. |"
         )
-        st.caption("En clínica, interpreta PT y aPTT con el método, el intervalo de referencia y los controles validados del laboratorio veterinario.")
+        st.markdown("**Ejemplos publicados de pautas (no receta universal):** Cornell describe en perros y gatos con intoxicación por rodenticida un inicio de vitamina K1 de 2,2 mg/kg SC, seguido de 1,1 mg/kg SC cada 12 h hasta controlar el sangrado; luego pasa a vía oral y ajusta la duración al rodenticida. La página recomienda evitar la vía IV y advierte que la pauta cambia entre compuestos. Un protocolo hospitalario canino de DoveLewis describe crioprecipitado 5 mL/kg en 1 h para vWD, o 1–5 mL/kg para hemofilia A, con repetición cada 12 h si se requiere. Son protocolos de fuentes concretas: confirmar formulación, disponibilidad, especie, riesgo y monitorización con el veterinario/banco de sangre.")
+        st.warning("No calcules ni administres medicación solo porque PT o aPTT estén prolongados: primero hay que establecer causa, valorar sangrado y revisar muestra. En gatos, las opciones y dosis de hemoderivados dependen especialmente del producto disponible; la dosis canina de crioprecipitado no debe extrapolarse.")
+    with st.container(border=True):
+        st.markdown("**Antes de interpretar un resultado alterado:**")
+        st.markdown(
+            "- Revisar calidad y obtención de la muestra: coágulos, contaminación, hemólisis o tubo citratado insuficientemente lleno pueden alterar el resultado.\n"
+            "- Integrar historia de sangrado, fármacos/rodenticidas, hemograma y pruebas de función hepática.\n"
+            "- Si se usó Citrate PT, confirmar llenado y procesamiento según instrucciones IDEXX."
+        )
+    st.info("Un PT normal no descarta alteraciones de la vía intrínseca, función plaquetaria ni vWD. Usa intervalos propios de especie y método.")
+    st.warning("El Coag Dx informa PT en segundos, no un INR canino validado. No conviertas el resultado con un ISI humano ni con la media del intervalo de referencia.")
+    with st.expander("Intervalos de referencia de los insertos IDEXX Coag Dx"):
+        st.markdown(
+            "| Cartucho | Perro | Gato |\n|---|---:|---:|\n| PT — sangre entera fresca | 11–14 s | 13–22 s |\n| Citrate PT — sangre entera citratada | 11–17 s | 15–22 s |\n| aPTT — sangre entera fresca | 60–93 s | 60–115 s |\n| Citrate aPTT — sangre entera citratada | 72–102 s | 65–119 s |"
+        )
+        st.caption("Confirma el intervalo indicado en vuestro propio inserto y protocolo local.")
+    with st.expander("Fuentes"):
+        st.markdown(
+            "- [IDEXX Coag Dx — PT](https://www.idexx.com/files/coag-dx-pt-insert-en.pdf), [Citrate PT](https://www.idexx.com/files/coag-dx-citrate-pt-insert-en.pdf), [aPTT](https://www.idexx.com/files/coag-dx-appt-insert-en.pdf) y [Citrate aPTT](https://www.idexx.com/files/coag-dx-citrate-aptt-insert-en.pdf).\n"
+            "- [IDEXX Coag Dx — ficha oficial en España](https://www.idexx.es/es/veterinary/analyzers/coag-dx-analyzer/): menú PT/aPTT y cartuchos frescos/citratados.\n"
+            "- [IDEXX Coag Dx — guía del operador](https://www.idexx.com/files/coag-dx-operators-guide-en.pdf).\n"
+            "- [Cornell — Vitamin K Therapy](https://www.vet.cornell.edu/animal-health-diagnostic-center/laboratories/comparative-coagulation/clinical-topics/vitamin-k-therapy): pautas por intoxicación y seguimiento.\n"
+            "- [DoveLewis — Canine Blood Components](https://www.dovelewis.org/sites/default/files/resource-files/DoveLewis_CanineBloodComps-Cryoprecipitate-Form_2018_All.pdf): ejemplo de uso/dosis de crioprecipitado en perros.\n"
+            "- [BSAVA — Manual of Canine and Feline Haematology and Transfusion](https://mjfivs.org/elibrary/public/images/post/1667371590.BSAVA%20Manual%20of%20Canine%20and%20Feline%20Haematology%20and%20Transfusion%2C%202nd%20Edition.pdf): principios de PT/aPTT y factores.\n"
+            "- [ASVCP QALS Guidelines](https://doi.org/10.1111/vcp.12810): el INR veterinario no se recomienda para reporte rutinario sin validación específica."
+        )
