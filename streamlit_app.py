@@ -2639,3 +2639,218 @@ with t_followup:
 
 st.divider()
 st.caption("Alcance actual: cubre clasificación, alertas de complicaciones y varios regímenes con dosis publicadas. Cuando faltan datos, la evidencia es débil o el régimen no está suficientemente respaldado para la especie, la aplicación lo señala y no calcula una dosis. Debe validarse clínicamente antes de uso asistencial.")
+# Calculadoras hematológicas y de coagulación integradas
+st.divider()
+st.header("🩸 Hematología y coagulación — perros y gatos")
+st.caption(
+    "Cálculos orientativos a partir de resultados del laboratorio. Interpreta cada parámetro "
+    "con los intervalos del analizador/laboratorio que procesó la muestra."
+)
+
+hemo_tab, transfusion_tab, inr_tab = st.tabs(
+    ["Hemograma y reticulocitos", "Transfusión de eritrocitos", "INR (cálculo exploratorio)"]
+)
+
+with hemo_tab:
+    st.subheader("Índices eritrocitarios")
+    st.caption(
+        "Introduce RBC en ×10⁶/µL, hematocrito en % y hemoglobina en g/dL. "
+        "Los índices se calculan con las fórmulas hematológicas habituales."
+    )
+    hemo_a, hemo_b, hemo_c = st.columns(3)
+    with hemo_a:
+        hemo_rbc = st.number_input("Eritrocitos (×10⁶/µL)", min_value=0.0, value=0.0, step=0.1, key="hemo_rbc")
+    with hemo_b:
+        hemo_hct = st.number_input("Hematocrito (%)", min_value=0.0, max_value=100.0, value=0.0, step=0.1, key="hemo_hct")
+    with hemo_c:
+        hemo_hgb = st.number_input("Hemoglobina (g/dL)", min_value=0.0, value=0.0, step=0.1, key="hemo_hgb")
+
+    if hemo_rbc > 0 and hemo_hct > 0 and hemo_hgb > 0:
+        hemo_mcv = hemo_hct * 10 / hemo_rbc
+        hemo_mch = hemo_hgb * 10 / hemo_rbc
+        hemo_mchc = hemo_hgb * 100 / hemo_hct
+        idx1, idx2, idx3 = st.columns(3)
+        idx1.metric("VCM", f"{hemo_mcv:.1f} fL")
+        idx2.metric("HCM", f"{hemo_mch:.1f} pg")
+        idx3.metric("CHCM", f"{hemo_mchc:.1f} g/dL")
+        st.caption("VCM = Hto × 10 / RBC · HCM = Hb × 10 / RBC · CHCM = Hb × 100 / Hto.")
+    else:
+        st.info("Añade los tres valores para calcular VCM, HCM y CHCM.")
+
+    st.divider()
+    st.subheader("Respuesta reticulocitaria en anemia")
+    st.caption(
+        "Usa el recuento de reticulocitos agregados en gatos. El porcentaje aislado puede ser engañoso; "
+        "el recuento absoluto es preferible y debe interpretarse junto al hematocrito, el frotis y el tiempo de evolución."
+    )
+    retic_a, retic_b = st.columns(2)
+    with retic_a:
+        hemo_retic_pct = st.number_input("Reticulocitos (%)", min_value=0.0, value=0.0, step=0.1, key="hemo_retic_pct")
+    with retic_b:
+        hemo_retic_rbc = st.number_input(
+            "RBC para reticulocitos (×10⁶/µL)", min_value=0.0, value=0.0, step=0.1, key="hemo_retic_rbc"
+        )
+    if hemo_retic_pct > 0 and hemo_retic_rbc > 0:
+        hemo_abs_retic = hemo_retic_pct / 100 * hemo_retic_rbc * 1_000_000
+        st.metric("Reticulocitos absolutos", f"{hemo_abs_retic:,.0f} /µL".replace(",", "."))
+        if species == "Canino":
+            hemo_cutoff = 60_000
+            hemo_retic_kind = "recuento absoluto"
+        else:
+            hemo_cutoff = 50_000
+            hemo_retic_kind = "recuento absoluto de reticulocitos agregados"
+        if hemo_abs_retic > hemo_cutoff:
+            st.success(f"Supera el umbral orientativo de respuesta regenerativa para {species.lower()} ({hemo_cutoff:,}/µL).".replace(",", "."))
+        else:
+            st.info(
+                f"No supera el umbral orientativo de {hemo_cutoff:,}/µL. Si la anemia es reciente, la respuesta puede tardar varios días; "
+                "revisa el frotis y considera repetir el hemograma según el contexto.".replace(",", ".")
+            )
+        st.caption(f"Fórmula: % reticulocitos × RBC × 10.000. Umbral usado: {hemo_retic_kind}; los límites pueden variar entre fuentes y laboratorios.")
+
+    st.divider()
+    st.subheader("Recuento leucocitario absoluto y corrección por eritrocitos nucleados")
+    wbc_a, wbc_b = st.columns(2)
+    with wbc_a:
+        hemo_wbc = st.number_input("Leucocitos totales (×10³/µL)", min_value=0.0, value=0.0, step=0.1, key="hemo_wbc")
+    with wbc_b:
+        hemo_nrbcs = st.number_input("Eritrocitos nucleados por 100 leucocitos (NRBC/100 WBC)", min_value=0.0, value=0.0, step=1.0, key="hemo_nrbcs")
+    if hemo_wbc > 0:
+        if hemo_nrbcs > 0:
+            hemo_wbc_corrected = hemo_wbc * 100 / (100 + hemo_nrbcs)
+            st.metric("Leucocitos corregidos", f"{hemo_wbc_corrected:.2f} ×10³/µL")
+            st.caption("Fórmula: WBC observado × 100 / (100 + NRBC por 100 WBC). Confirma si tu analizador ya aplica esta corrección.")
+        hemo_diff_pct = st.number_input("Neutrófilos segmentados (%)", min_value=0.0, max_value=100.0, value=0.0, step=1.0, key="hemo_neut_pct")
+        hemo_bands_pct = st.number_input("Neutrófilos en banda (%)", min_value=0.0, max_value=100.0, value=0.0, step=1.0, key="hemo_band_pct")
+        hemo_lymph_pct = st.number_input("Linfocitos (%)", min_value=0.0, max_value=100.0, value=0.0, step=1.0, key="hemo_lymph_pct")
+        hemo_mono_pct = st.number_input("Monocitos (%)", min_value=0.0, max_value=100.0, value=0.0, step=1.0, key="hemo_mono_pct")
+        hemo_eos_pct = st.number_input("Eosinófilos (%)", min_value=0.0, max_value=100.0, value=0.0, step=1.0, key="hemo_eos_pct")
+        hemo_baso_pct = st.number_input("Basófilos (%)", min_value=0.0, max_value=100.0, value=0.0, step=1.0, key="hemo_baso_pct")
+        hemo_sum_pct = hemo_diff_pct + hemo_bands_pct + hemo_lymph_pct + hemo_mono_pct + hemo_eos_pct + hemo_baso_pct
+        if hemo_sum_pct > 0:
+            hemo_wbc_for_diff = hemo_wbc * 100 / (100 + hemo_nrbcs) if hemo_nrbcs > 0 else hemo_wbc
+            st.write(
+                f"Neutrófilos segmentados: **{hemo_wbc_for_diff * hemo_diff_pct / 100:.2f}** · "
+                f"bandas: **{hemo_wbc_for_diff * hemo_bands_pct / 100:.2f}** · "
+                f"linfocitos: **{hemo_wbc_for_diff * hemo_lymph_pct / 100:.2f}** · "
+                f"monocitos: **{hemo_wbc_for_diff * hemo_mono_pct / 100:.2f}** · "
+                f"eosinófilos: **{hemo_wbc_for_diff * hemo_eos_pct / 100:.2f}** · "
+                f"basófilos: **{hemo_wbc_for_diff * hemo_baso_pct / 100:.2f}** (×10³/µL)."
+            )
+            if abs(hemo_sum_pct - 100) > 2:
+                st.warning(f"Los porcentajes suman {hemo_sum_pct:.1f}%; comprueba el diferencial antes de interpretar los absolutos.")
+
+    with st.expander("Fuentes y criterios hematológicos"):
+        st.markdown(
+            "- [ASVCP — QALS Guidelines](https://doi.org/10.1111/vcp.12810): calidad analítica y limitaciones de resultados hematológicos/coagulación.\n"
+            "- [eClinPath, Cornell — evaluación de regeneración](https://eclinpath.com/hematology/anemia/assessment-regeneration/): interpretación de reticulocitos por especie, frotis y contexto clínico.\n"
+            "- [eClinPath, Cornell — recuento absoluto de reticulocitos](https://eclinpath.com/hematology/tests/absolute-reticulocyte-count/): fórmula y uso del recuento absoluto.\n"
+            "- [ACVIM — recomendaciones para anemia no regenerativa felina](https://pmc.ncbi.nlm.nih.gov/articles/PMC10814193/): abordaje clínico y necesidad de integrar reticulocitos, frotis y otras líneas celulares.\n"
+            "- [Cornell Animal Health Diagnostic Center — intervalos Advia](https://www.vet.cornell.edu/animal-health-diagnostic-center/laboratories/clinical-pathology/reference-intervals/hematology-advia-2120): ejemplo de intervalos específicos de analizador; no sustituye los de tu laboratorio."
+        )
+    st.warning(
+        "Esta sección calcula índices, absolutos y una orientación sobre regeneración; no interpreta morfología, "
+        "agregados plaquetarios, toxicidad leucocitaria ni causas de citopenias. Confirma los resultados con el frotis "
+        "y los intervalos del laboratorio."
+    )
+
+with transfusion_tab:
+    st.subheader("Volumen estimado de concentrado eritrocitario o sangre total")
+    st.warning(
+        "La decisión de transfundir depende de signos clínicos, causa y evolución de la anemia, perfusión y comorbilidades; "
+        "no se determina solo con el hematocrito. El objetivo debe fijarlo el veterinario responsable y suele ser mejorar "
+        "la situación clínica, no normalizar automáticamente el hematocrito."
+    )
+    st.caption(
+        "Estimación basada en volumen sanguíneo × peso × diferencia entre Hto objetivo y actual, dividido por el Hto del producto. "
+        "El volumen sanguíneo estimado y la respuesta real varían; la fórmula canina tiene evaluación clínica publicada, "
+        "mientras que la estimación felina debe considerarse orientativa."
+    )
+    tr_a, tr_b = st.columns(2)
+    with tr_a:
+        tr_weight = st.number_input("Peso del receptor (kg)", min_value=0.01, value=float(weight), step=0.1, key="tx_weight")
+        tr_species_bv = 90.0 if species == "Canino" else 60.0
+        tr_bv = st.number_input(
+            "Volumen sanguíneo estimado (mL/kg)", min_value=1.0, max_value=150.0,
+            value=tr_species_bv, step=1.0, key="tx_blood_volume",
+            help="Referencia inicial: perro 90 mL/kg; gato 60 mL/kg. Ajusta al protocolo clínico y al paciente. Las fuentes publican estimaciones distintas, especialmente en gatos."
+        )
+        tr_product = st.selectbox(
+            "Producto", ["Concentrado eritrocitario", "Sangre total"], key="tx_product"
+        )
+    with tr_b:
+        tr_hct_patient = st.number_input("Hematocrito actual del receptor (%)", min_value=0.0, max_value=100.0, value=0.0, step=0.1, key="tx_hct_patient")
+        tr_hct_target = st.number_input("Hematocrito objetivo (%)", min_value=0.0, max_value=100.0, value=0.0, step=0.1, key="tx_hct_target")
+        tr_hct_product = st.number_input(
+            "Hematocrito del producto (%)", min_value=0.1, max_value=100.0, value=60.0,
+            step=1.0, key="tx_hct_product",
+            help="Introduce el Hto medido de la bolsa/unidad. No uses un valor supuesto si el banco de sangre informa el real."
+        )
+    if tr_hct_patient > 0 and tr_hct_target > 0 and tr_hct_product > 0:
+        if tr_hct_target <= tr_hct_patient:
+            st.info("El hematocrito objetivo debe ser mayor que el actual para estimar un volumen de reposición eritrocitaria.")
+        else:
+            tr_volume = tr_weight * tr_bv * (tr_hct_target - tr_hct_patient) / tr_hct_product
+            st.metric("Volumen estimado", f"{tr_volume:.1f} mL", f"{tr_volume / tr_weight:.1f} mL/kg")
+            st.caption(
+                f"Fórmula: peso × volumen sanguíneo estimado × (Hto objetivo − Hto actual) / Hto del producto. "
+                f"Producto seleccionado: {tr_product.lower()}. Resultado matemático: {tr_volume:.1f} mL."
+            )
+            st.info(
+                "Reevalúa durante y después de la transfusión con exploración, PCV/Hto y respuesta clínica; "
+                "la hemorragia o hemólisis en curso, la expansión de volumen y la recuperación del paciente pueden cambiar el resultado esperado."
+            )
+    else:
+        st.info("Introduce Hto actual, objetivo y Hto medido del producto para calcular el volumen estimado.")
+
+    st.markdown("**Antes de iniciar:** confirma grupo sanguíneo compatible y prueba cruzada según especie, historial y protocolo; "
+                "usa equipo con filtro y monitoriza al paciente para detectar reacciones. La calculadora no selecciona donante, "
+                "indicación, velocidad de administración ni objetivo terapéutico.")
+    with st.expander("Fuentes y límites de la estimación transfusional"):
+        st.markdown(
+            "- [ISFM 2021 — consenso de recogida y administración de sangre/productos en gatos](https://doi.org/10.1177/1098612X211007071): "
+            "la decisión se basa en condición clínica y causa de anemia, no en un umbral de PCV aislado; aborda tipificación, compatibilidad y monitorización.\n"
+            "- [Short et al. 2012 — precisión de fórmulas para predecir el aumento de PCV en perros](https://doi.org/10.1111/j.1476-4431.2012.00773.x): "
+            "estudio clínico que encontró buen desempeño de la fórmula con 90 mL/kg y del cálculo simplificado por incremento de PCV en perros.\n"
+            "- [AVHTM TRACS — prevención y monitorización de reacciones transfusionales](https://doi.org/10.1111/vec.13045): "
+            "consenso de pequeños animales sobre seguridad y vigilancia durante la transfusión."
+        )
+        st.caption(
+            "El volumen sanguíneo de referencia no es único entre publicaciones. Para gatos se usa 60 mL/kg como valor inicial editable; "
+            "la cifra y la fórmula deben ajustarse a la unidad concreta, al protocolo del hospital y al contexto clínico. "
+            "La herramienta estima eritrocitos y no calcula plasma, plaquetas, crioprecipitado ni velocidad de infusión."
+        )
+
+with inr_tab:
+    st.subheader("Cálculo matemático de INR")
+    st.error(
+        "Limitación importante: el INR no está suficientemente validado para perros y gatos. "
+        "ASVCP no recomienda reportarlo de forma rutinaria; el ISI del reactivo y el PT normal geométrico "
+        "requieren validación/calibración local para la especie. No uses un objetivo humano de INR para ajustar tratamiento veterinario."
+    )
+    st.caption("Cálculo disponible solo como resultado matemático exploratorio usando datos validados por el laboratorio para la especie y el reactivo.")
+    inr_confirm = st.checkbox(
+        "Confirmo que el laboratorio ha validado para esta especie el ISI y la media geométrica del PT normal del reactivo usado.",
+        key="inr_vet_local_validation",
+    )
+    inr_a, inr_b, inr_c = st.columns(3)
+    with inr_a:
+        inr_pt = st.number_input("PT del paciente (s)", min_value=0.0, value=0.0, step=0.1, key="vet_inr_pt")
+    with inr_b:
+        inr_mnpt = st.number_input("Media geométrica normal del PT (s)", min_value=0.0, value=0.0, step=0.1, key="vet_inr_mnpt")
+    with inr_c:
+        inr_isi = st.number_input("ISI del reactivo", min_value=0.0, value=0.0, step=0.01, key="vet_inr_isi")
+    if inr_confirm and inr_pt > 0 and inr_mnpt > 0 and inr_isi > 0:
+        vet_inr_result = (inr_pt / inr_mnpt) ** inr_isi
+        st.metric("INR calculado (exploratorio)", f"{vet_inr_result:.2f}")
+        st.caption("Fórmula: INR = (PT paciente / media geométrica del PT normal) ^ ISI.")
+    elif inr_confirm:
+        st.info("Introduce PT del paciente, media geométrica normal e ISI positivos para efectuar el cálculo.")
+    else:
+        st.info("El cálculo se habilita tras confirmar la validación local veterinaria de los datos del reactivo.")
+    with st.expander("Fuente de coagulación"):
+        st.markdown(
+            "- [ASVCP QALS Guideline, versión 3.0](https://doi.org/10.1111/vcp.12810): el INR veterinario no está suficientemente validado; "
+            "la calibración humana puede no ser adecuada para especies domésticas y no se recomienda proporcionar INR de rutina."
+        )
+        st.caption("En clínica, interpreta PT y aPTT con el método, el intervalo de referencia y los controles validados del laboratorio veterinario.")
