@@ -3027,9 +3027,16 @@ with pt_tab:
 
     coag_exposure = st.selectbox(
         "Tóxico o medicamento (opcional)",
-        ["Desconocido / ninguno identificado", "Rodenticida anticoagulante (warfarina, brodifacoum, bromadiolona)", "Heparina", "Anticoagulante oral directo (rivaroxabán, apixabán, dabigatrán)", "Antiagregante (clopidogrel, aspirina)", "Otro medicamento o tóxico"],
+        ["Desconocido / ninguno identificado", "Rodenticida anticoagulante", "Rodenticida no anticoagulante", "Heparina", "Anticoagulante oral directo (rivaroxabán, apixabán, dabigatrán)", "Antiagregante (clopidogrel, aspirina)", "Otro medicamento o tóxico"],
         key="coag_exposure",
     )
+    coag_rodenticide = None
+    if coag_exposure == "Rodenticida anticoagulante":
+        coag_rodenticide = st.selectbox(
+            "Principio activo",
+            ["Desconocido", "Warfarina (acción más corta)", "Acción prolongada (brodifacoum, bromadiolona, difenacoum, difetialona, flocoumafeno)"],
+            key="coag_rodenticide",
+        )
     coag_other = st.text_input("Nombre del medicamento/tóxico", key="coag_other") if coag_exposure == "Otro medicamento o tóxico" else ""
     coag_bleeding = st.checkbox("Sangrado activo o paciente inestable", key="coag_bleeding")
 
@@ -3066,23 +3073,71 @@ with pt_tab:
         else:
             st.markdown("**Orientación:** el/los tiempo(s) medido(s) está(n) dentro del intervalo seleccionado; esto no descarta defectos leves, enfermedad de von Willebrand ni problemas plaquetarios.")
 
-        if coag_exposure.startswith("Rodenticida anticoagulante"):
-            st.warning("**Tratamiento orientativo veterinario:** vitamina K1; si hay hemorragia importante, plasma u otro soporte puede reponer factores mientras actúa la vitamina K. Ejemplo Cornell para perro/gato: 2,2 mg/kg SC inicial y luego 1,1 mg/kg SC cada 12 h hasta controlar el sangrado; después vía oral. La duración depende del compuesto (warfarina frente a rodenticidas de acción prolongada); confirmar ingrediente y controlar PT tras finalizar. No administrar por cuenta propia.")
-        elif coag_exposure == "Heparina":
-            st.warning("**Heparina:** puede prolongar sobre todo aPTT. Revisar dosis, hora y contaminación de muestra; ante sobredosificación clínicamente relevante, el veterinario puede suspenderla y valorar protamina con monitorización. El aPTT aislado no permite calcular una dosis de reversión segura.")
+        if coag_exposure == "Heparina":
+            st.warning("Heparina puede prolongar sobre todo el aPTT. Revisar dosis, hora y contaminación de muestra; ante sobredosificación clínicamente relevante, el veterinario puede suspenderla y valorar protamina con monitorización. El aPTT aislado no permite calcular una dosis de reversión segura.")
         elif coag_exposure.startswith("Anticoagulante oral directo"):
-            st.warning("**Anticoagulantes orales directos:** PT/aPTT pueden ser normales o alterarse de forma variable; no cuantifican fiablemente el efecto. Registrar fármaco y hora, y consultar toxicología/laboratorio para prueba específica y manejo.")
+            st.warning("PT/aPTT pueden ser normales o alterarse de forma variable con anticoagulantes orales directos; no cuantifican fiablemente el efecto. Registrar fármaco/hora y consultar laboratorio o toxicología para prueba específica y manejo.")
         elif coag_exposure.startswith("Antiagregante"):
-            st.info("**Antiagregantes:** suelen afectar la función plaquetaria sin prolongar PT/aPTT. Si hay sangrado, revisar recuento/frotis y considerar evaluación de función plaquetaria.")
+            st.info("Clopidogrel y aspirina suelen afectar función plaquetaria sin prolongar PT/aPTT. Si hay sangrado, revisar recuento/frotis y considerar evaluación de función plaquetaria.")
+        elif coag_pattern == "pt":
+            st.caption("Siguiente paso: revisar muestra y valorar vitamina K, función hepática y factor VII. Si hay hemorragia importante, el veterinario puede valorar plasma mientras confirma la causa.")
+        elif coag_pattern == "aptt":
+            st.caption("Siguiente paso: descartar heparina/contaminación y valorar factores VIII, IX, XI y XII. Si se confirma déficit hemorrágico, elegir hemoderivado según diagnóstico y producto disponible.")
+        elif coag_pattern == "both":
+            st.caption("Siguiente paso: investigar déficit múltiple, hepatopatía y DIC (fibrinógeno, plaquetas, D-dímero). Tratar la causa y valorar plasma si hay sangrado importante.")
         else:
-            if coag_pattern == "pt":
-                st.caption("**Siguiente paso:** repetir/revisar muestra y valorar vitamina K, función hepática y factor VII. Si hay hemorragia importante, el veterinario puede necesitar reposición de factores con plasma; vitamina K solo si la causa probable/confirmada lo justifica.")
-            elif coag_pattern == "aptt":
-                st.caption("**Siguiente paso:** revisar posible heparina/contaminación y valorar actividad de factores VIII, IX, XI y XII. Si se confirma déficit hemorrágico (p. ej., hemofilia A), el veterinario puede considerar crioprecipitado en perro o plasma según diagnóstico y producto disponible.")
-            elif coag_pattern == "both":
-                st.caption("**Siguiente paso:** investigar déficit múltiple, hepatopatía y DIC (p. ej., fibrinógeno, plaquetas, D-dímero). Tratar la causa; si hay sangrado importante, el veterinario puede valorar plasma mientras confirma el diagnóstico.")
-            else:
-                st.caption("Si hay signos de sangrado, revisar plaquetas/frotis y hemostasia primaria; PT/aPTT en intervalo no descartan esos problemas.")
+            st.caption("Si hay signos de sangrado, revisar plaquetas/frotis y hemostasia primaria; tiempos en intervalo no descartan esos problemas.")
+
+
+    if coag_exposure == "Rodenticida anticoagulante":
+        st.markdown("### Pauta publicada para el tóxico seleccionado")
+        if coag_rodenticide == "Warfarina (acción más corta)":
+            st.caption("Warfarina suele requerir una duración menor que los anticoagulantes de acción prolongada; verificar el principio activo de la etiqueta.")
+        elif coag_rodenticide == "Acción prolongada (brodifacoum, bromadiolona, difenacoum, difetialona, flocoumafeno)":
+            st.caption("Los compuestos de acción prolongada suelen requerir cursos más largos y control de PT después de suspender vitamina K1.")
+        else:
+            st.caption("Si no se identifica el principio activo, las fuentes clínicas suelen manejar la duración con cautela como exposición potencialmente prolongada.")
+
+        coag_protocol = st.selectbox(
+            "Protocolo de referencia (las pautas publicadas varían)",
+            ["Centro Antivenenos (Bélgica): carga SC y mantenimiento oral", "MSD Veterinary Manual (2025): pauta oral", "Cornell: pauta SC inicial y cambio a oral"],
+            key="coag_k1_protocol",
+        )
+        if coag_protocol.startswith("Centro Antivenenos"):
+            load_dose, maint_dose = 5.0, 2.5
+            st.markdown("**Ejemplo de pauta:** carga 5 mg/kg SC una vez (el centro indica que puede repetirse ese día en determinadas circunstancias); después 2,5 mg/kg por vía oral cada 12 h **o** 5 mg/kg oral cada 24 h. Duración habitual 2–4 semanas; para brodifacoum/acción prolongada, generalmente al menos 4 semanas. Administrar la dosis oral con alimento que contenga grasa.")
+            freq_choice = st.radio("Mantenimiento oral", ["2,5 mg/kg cada 12 h", "5 mg/kg cada 24 h"], horizontal=True, key="coag_k1_freq_be")
+            maint_dose = 2.5 if freq_choice.startswith("2,5") else 5.0
+        elif coag_protocol.startswith("MSD"):
+            load_dose, maint_dose = None, 2.5
+            freq_choice = st.radio("Pauta oral", ["2,5 mg/kg cada 12 h", "5 mg/kg cada 24 h"], horizontal=True, key="coag_k1_freq_msd")
+            maint_dose = 2.5 if freq_choice.startswith("2,5") else 5.0
+            duration = "14 días suele bastar para warfarina" if coag_rodenticide == "Warfarina (acción más corta)" else "28 días como pauta inicial de referencia"
+            st.markdown(f"**Ejemplo de pauta:** {freq_choice} por vía oral durante {duration}. Repetir PT 2–3 días después de terminar y prolongar el tratamiento si sigue prolongado.")
+        else:
+            load_dose, maint_dose = 2.2, 1.1
+            st.markdown("**Ejemplo de pauta:** carga 2,2 mg/kg SC; luego 1,1 mg/kg SC cada 12 h hasta controlar el sangrado, y después 1,1 mg/kg oral cada 12 h. Cornell describe alrededor de 1 semana para warfarina y un curso de hasta 6 semanas con reducción progresiva para anticoagulantes prolongados. Es un protocolo distinto de los anteriores.")
+
+        weight_text = st.text_input("Peso del paciente (kg), para calcular los mg por dosis", key="coag_k1_weight")
+        try:
+            patient_weight = float(weight_text.strip().replace(",", ".")) if weight_text.strip() else None
+            if patient_weight is not None and not 0 < patient_weight <= 200:
+                raise ValueError
+        except ValueError:
+            patient_weight = None
+            if weight_text.strip():
+                st.error("Introduce un peso válido en kg.")
+        if patient_weight:
+            if load_dose:
+                st.metric("Dosis de carga de referencia", f"{load_dose * patient_weight:.1f} mg", f"{load_dose:g} mg/kg")
+            oral_mg = maint_dose * patient_weight
+            st.metric("Dosis oral de mantenimiento", f"{oral_mg:.1f} mg por toma", f"{maint_dose:g} mg/kg")
+            show_konakion_volume = st.checkbox("Ver equivalencia oral para Konakion 10 mg/mL", key="coag_k1_show_volume")
+            if show_konakion_volume:
+                st.metric("Volumen oral equivalente", f"{oral_mg / 10:.2f} mL por toma", "cálculo para 10 mg/mL")
+        st.caption("Estas son pautas publicadas para exposición confirmada/sospechada; no se deducen del PT/aPTT. Konakion 10 mg/mL en España está autorizado por vía oral o IV; no copies automáticamente una pauta SC a esa presentación. El volumen mostrado es solo la equivalencia matemática de la dosis oral. La vitamina K1 tarda horas en actuar; una hemorragia grave puede requerir reposición de factores con plasma.")
+    elif coag_exposure == "Rodenticida no anticoagulante":
+        st.warning("Brometalina, colecalciferol y fosfuros no son antagonistas de vitamina K: la vitamina K1 no es el antídoto. PT/aPTT no identifican ni guían el tratamiento de esos tóxicos; identificar el ingrediente y consultar toxicología veterinaria de urgencia.")
 
     if coag_bleeding:
         st.error("Sangrado activo o inestabilidad requiere valoración veterinaria urgente; no esperar a que el cálculo identifique la causa.")
@@ -3092,6 +3147,11 @@ with pt_tab:
         st.markdown(
             f"**{coag_species} · {coag_sample}:** PT {coag_ref['PT'][0]}–{coag_ref['PT'][1]} s; aPTT {coag_ref['aPTT'][0]}–{coag_ref['aPTT'][1]} s.\n\n"
             "- [IDEXX Coag Dx España: cartuchos PT/aPTT](https://www.idexx.es/es/veterinary/analyzers/coag-dx-analyzer/)\n"
-            "- [Cornell: terapia con vitamina K1](https://www.vet.cornell.edu/animal-health-diagnostic-center/laboratories/comparative-coagulation/clinical-topics/vitamin-k-therapy)\n"
+            "- [Centro Antivenenos de Bélgica: pautas veterinarias de rodenticidas anticoagulantes](https://www.centreantipoisons.be/tox-infos/intoxication-aux-raticides-anticoagulants-chez-le-chien-et-le-chat-pour-les-veterinaires/)\n"
+            "- [MSD Veterinary Manual, revisado en 2025: tratamiento y seguimiento](https://www.msdvetmanual.com/toxicology/rodenticide-poisoning/anticoagulant-rodenticide-poisoning-in-animals)\n"
+            "- [Cornell Comparative Coagulation: protocolo alternativo de vitamina K1](https://www.vet.cornell.edu/animal-health-diagnostic-center/laboratories/comparative-coagulation/clinical-topics/vitamin-k-therapy)\n"
+            "- [Paulin et al., Canadian Veterinary Journal (2024), 349 perros: práctica clínica y resultados](https://pubmed.ncbi.nlm.nih.gov/38694735/)\n"
+            "- [Dartencet et al., Journal of Veterinary Emergency and Critical Care (2026), 58 perros/gatos: estudio retrospectivo de formulación IV VK-LSE](https://pubmed.ncbi.nlm.nih.gov/42189143/)\n"
+            "- [AEMPS: ficha técnica de Konakion 10 mg/mL y vías autorizadas](https://cima.aemps.es/cima/dochtml/ft/27262/)\n"
             "- [IDEXX: insertos y recursos Coag Dx](https://www.idexx.com/en/veterinary/support/documents-resources/coag-dx-analyzer-manuals-and-resources/)"
         )
