@@ -1079,10 +1079,12 @@ with st.expander("Calculadora de K para hipopotasemia", expanded=False):
                 added_mEq = additive_ml * k_stock
                 st.subheader(f"Preparación según tabla para {k_bag_ml:g} mL finales")
                 prep_cols = st.columns(3)
-                prep_cols[0].metric(f"{k_base_solution} a medir", f"{base_fluid_ml:.3g} mL")
-                prep_cols[1].metric(f"KCl concentrado a añadir ({k_stock:g} mEq/mL)", f"{additive_ml:.3g} mL", f"{added_mEq:.3g} mEq de KCl")
+                # Cuatro cifras significativas evitan ocultar el 0,5 mL de
+                # solución base en mezclas como 242,5 mL + 7,5 mL = 250 mL.
+                prep_cols[0].metric(f"{k_base_solution} a medir", f"{base_fluid_ml:.4g} mL")
+                prep_cols[1].metric(f"KCl concentrado a añadir ({k_stock:g} mEq/mL)", f"{additive_ml:.4g} mL", f"{added_mEq:.3g} mEq de KCl")
                 prep_cols[2].metric("Volumen final", f"{k_bag_ml:g} mL")
-                st.write(f"**Preparación:** medir **{base_fluid_ml:.3g} mL de {k_base_solution}** y añadir **{additive_ml:.3g} mL de KCl**; mezclar completamente.")
+                st.write(f"**Preparación:** medir **{base_fluid_ml:.4g} mL de {k_base_solution}** y añadir **{additive_ml:.4g} mL de KCl**; mezclar completamente.")
                 st.write(f"KCl en la mezcla: **{table_kcl_add_mEq_L:.0f} mEq/L añadidos** · K total estimado incluyendo el fluido base: **{final_k_concentration:.3g} mEq/L**. A {k_fluid_rate:.3g} mL/h, el aporte calculado es **{actual_kcl_rate:.3f} mEq/kg/h de KCl** ({actual_total_k_rate:.3f} mEq/kg/h incluyendo el K base).")
                 st.metric("Máximo de la tabla para este peso", f"{table_vmax_mlkg_h * weight:.3g} mL/h", f"Máximo por tope de 0,5 mEq/kg/h y K base: {actual_allowed_rate:.3g} mL/h")
                 st.caption("La tabla da una concentración y una velocidad máxima, no una velocidad objetivo. Comprueba acceso IV, etiqueta, compatibilidad, diuresis, función renal y protocolo local. Nunca administrar en bolo; usar bomba y controlar electrolitos/ECG según gravedad.")
@@ -1118,10 +1120,10 @@ with st.expander("Calculadora de K para hipopotasemia", expanded=False):
                 total_mEq = added_mEq + base_mEq
                 st.subheader(f"Preparación para {k_bag_ml:g} mL finales")
                 prep_cols = st.columns(3)
-                prep_cols[0].metric(f"{k_base_solution} a medir", f"{base_fluid_ml:.3g} mL")
-                prep_cols[1].metric(f"KCl concentrado a añadir ({k_stock:g} mEq/mL)", f"{additive_ml:.3g} mL", f"{added_mEq:.3g} mEq de KCl")
+                prep_cols[0].metric(f"{k_base_solution} a medir", f"{base_fluid_ml:.4g} mL")
+                prep_cols[1].metric(f"KCl concentrado a añadir ({k_stock:g} mEq/mL)", f"{additive_ml:.4g} mL", f"{added_mEq:.3g} mEq de KCl")
                 prep_cols[2].metric("Volumen final", f"{k_bag_ml:g} mL")
-                st.write(f"**Preparación:** medir **{base_fluid_ml:.3g} mL de {k_base_solution}** y añadir **{additive_ml:.3g} mL de KCl**. Mezclar muy bien. No añadir el KCl a una bolsa que ya tenga el volumen final completo: retirar primero el volumen de KCl o preparar el volumen base calculado.")
+                st.write(f"**Preparación:** medir **{base_fluid_ml:.4g} mL de {k_base_solution}** y añadir **{additive_ml:.4g} mL de KCl**. Mezclar muy bien. No añadir el KCl a una bolsa que ya tenga el volumen final completo: retirar primero el volumen de KCl o preparar el volumen base calculado.")
                 st.write(f"Aporte a {k_fluid_rate:g} mL/h: **{required_mEq_h:.3g} mEq/h ({k_rate:.3f} mEq/kg/h)** · concentración final estimada: **{total_mEq / (k_bag_ml / 1000):.3g} mEq/L**.")
                 st.caption("Cálculo de composición basado en el K que ya contiene la solución base. Verifica la concentración real de la etiqueta, la vía, compatibilidad, diuresis, función renal y protocolo local. El volumen y ritmo deben validarse clínicamente; usar bomba, mezclar completamente y controlar K/ECG según gravedad.")
     elif k_rate > 0 and k_fluid_rate <= 0:
