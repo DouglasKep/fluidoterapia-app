@@ -681,7 +681,13 @@ def normalize_drug_name(value: str) -> str:
 st.markdown('<div id="calculadora-fluidoterapia"></div>', unsafe_allow_html=True)
 st.title("💧 Calculadora de Fluidoterapia")
 st.caption("AAHA 2024 · Herramienta clínica orientativa para caninos y felinos. La decisión y la reevaluación corresponden al veterinario responsable.")
-st.markdown("**Accesos directos:** [Suplementación IV de KCl](#potasio-kcl) · [Cálculo de CRI](#cri-calculo)")
+st.markdown(
+    "**Accesos directos a los apartados:** "
+    "[Fluidoterapia](#calculadora-fluidoterapia) · [Suplementación IV de KCl](#potasio-kcl) · "
+    "[Cálculo de CRI](#cri-calculo) · [Curva de glucosa](#curva-glucosa) · "
+    "[Apoyo renal](#apoyo-renal) · [Hematología y coagulación](#hematologia-coagulacion) · "
+    "[Gases arteriales y venosos](#interpretacion-gases)"
+)
 
 with st.sidebar:
     st.header("Datos del paciente")
@@ -1526,6 +1532,7 @@ st.caption(
 
 
 st.divider()
+st.markdown('<div id="curva-glucosa"></div>', unsafe_allow_html=True)
 st.header("Curva de glucosa")
 st.caption(
     "Introduce las mediciones a lo largo del intervalo entre dosis. La gráfica y el resumen se actualizan "
@@ -1844,6 +1851,7 @@ with st.expander("Fuentes AAHA 2026", expanded=False):
     )
 
 # Módulo integrado de apoyo renal
+st.markdown('<div id="apoyo-renal"></div>', unsafe_allow_html=True)
 st.title("🩺 Apoyo renal veterinario — perros y gatos")
 st.caption("Clasificación, problemas tratables, opciones terapéuticas, cálculos de referencia y seguimiento.")
 st.warning(
@@ -2641,6 +2649,7 @@ st.divider()
 st.caption("Alcance actual: cubre clasificación, alertas de complicaciones y varios regímenes con dosis publicadas. Cuando faltan datos, la evidencia es débil o el régimen no está suficientemente respaldado para la especie, la aplicación lo señala y no calcula una dosis. Debe validarse clínicamente antes de uso asistencial.")
 # Calculadoras hematológicas y de coagulación integradas
 st.divider()
+st.markdown('<div id="hematologia-coagulacion"></div>', unsafe_allow_html=True)
 st.header("🩸 Hematología y coagulación — perros y gatos")
 st.caption(
     "Cálculos orientativos a partir de resultados del laboratorio. Interpreta cada parámetro "
@@ -3156,6 +3165,7 @@ with pt_tab:
             "- [IDEXX: insertos y recursos Coag Dx](https://www.idexx.com/en/veterinary/support/documents-resources/coag-dx-analyzer-manuals-and-resources/)"
         )
 # Interpretador de gases sanguíneos — IDEXX VetStat (perros y gatos)
+st.markdown('<div id="interpretacion-gases"></div>', unsafe_allow_html=True)
 st.divider()
 st.header("🫁 Interpretación de gases arteriales y venosos")
 st.caption(
@@ -3163,6 +3173,12 @@ st.caption(
     "la interpretación no sustituye la evaluación clínica ni los intervalos impresos por el analizador."
 )
 st.caption("No existe una guía de consenso única y reciente que establezca fármacos y dosis para todos los trastornos ácido–base veterinarios. La app identifica cuándo una fuente da una pauta y cuándo la evidencia solo permite recomendar tratar la causa.")
+st.markdown(
+    "**Accesos directos a los apartados:** [Fluidoterapia](#calculadora-fluidoterapia) · "
+    "[Suplementación IV de KCl](#potasio-kcl) · [Cálculo de CRI](#cri-calculo) · "
+    "[Curva de glucosa](#curva-glucosa) · [Apoyo renal](#apoyo-renal) · "
+    "[Hematología y coagulación](#hematologia-coagulacion)"
+)
 st.warning(
     "Apoyo a la decisión veterinaria, no diagnóstico ni prescripción. La prioridad es identificar y tratar la causa. "
     "No administres bicarbonato, fármacos ni bolos de fluidos solo por el pH o el anion gap."
@@ -3205,9 +3221,28 @@ with st.expander("Qué significa cada parámetro", expanded=True):
         "- **Exceso de bases (BE):** estima el componente metabólico no respiratorio. Un BE negativo indica déficit de base (dirección acidificante); uno positivo, exceso de base (dirección alcalinizante). Es complementario y depende del cálculo del analizador.\n"
         "- **Na⁺ (sodio):** principal catión extracelular; ayuda a valorar agua/electrolitos y participa en el cálculo del anion gap. No determina por sí solo si el trastorno primario es respiratorio o metabólico.\n"
         "- **K⁺ (potasio):** catión importante para función muscular y cardíaca. Puede alterarse con trastornos ácido–base y es parte de la fórmula de anion gap que usa VetStat. Interpreta cambios relevantes con ECG y contexto clínico.\n"
-        "- **Cl⁻ (cloro):** anión principal que acompaña al sodio. Pérdidas de cloro, exceso relativo de cloro o ciertos fluidos pueden contribuir a alcalosis o acidosis metabólica, respectivamente. También entra en el cálculo del anion gap.\n"
+        "- **Cl⁻ (cloro):** anión extracelular importante para la diferencia de iones fuertes. Un cloro relativamente alto puede reducir esa diferencia y favorecer acidosis metabólica hiperclorémica; la pérdida de cloro, por ejemplo por vómitos, puede mantener una alcalosis metabólica. También entra en el cálculo del anion gap.\n"
         "- **Anion gap (AG):** diferencia calculada entre cationes y aniones medidos; aproxima aniones no medidos, como lactato, cetonas o aniones urémicos. VetStat usa **(Na⁺ + K⁺) − (Cl⁻ + HCO₃⁻)**. Un AG alto orienta a investigar, pero no identifica por sí mismo la causa; la hipoalbuminemia puede reducirlo.\n"
-        "- **Lactato:** producto del metabolismo celular que puede aumentar por hipoperfusión/hipoxia, pero también por otras causas. Se interpreta con perfusión, oxigenación, enfermedad y tendencia; un valor aislado no diagnostica shock."
+        "- **Lactato:** producto del metabolismo celular que puede aumentar por hipoperfusión/hipoxia, pero también por convulsiones, esfuerzo, catecolaminas, enfermedad hepática u otras causas. Puede contribuir a un AG alto. Se interpreta con perfusión, oxigenación, enfermedad y tendencia; un valor aislado no diagnostica shock.\n"
+        "- **pO₂ (si aparece en el informe):** presión parcial de oxígeno. La PaO₂ arterial ayuda a valorar oxigenación pulmonar; la PvO₂ venosa refleja también extracción de oxígeno por los tejidos y no sirve por sí sola para valorar oxigenación arterial.\n"
+        "- **SO₂ / saturación de O₂ (si aparece):** porcentaje de hemoglobina unida a oxígeno, calculado o medido según el analizador. En muestra venosa representa sangre después de la extracción tisular, no sustituye la saturación arterial.\n"
+        "- **tHb (si aparece):** hemoglobina total; ayuda a estimar capacidad de transporte de oxígeno junto con saturación y perfusión, pero no clasifica el trastorno ácido–base.\n"
+        "- **tCO₂ (si aparece):** dióxido de carbono total; incluye principalmente bicarbonato más CO₂ disuelto. En química sérica suele aproximarse al bicarbonato, pero método y tipo de muestra pueden causar diferencias.\n"
+        "- **Ca²⁺ ionizado (si aparece):** fracción biológicamente activa del calcio. La alcalemia puede reducir el calcio ionizado y la acidemia puede aumentarlo por cambios en la unión a proteínas; interpretar el resultado medido y el intervalo del equipo."
+    )
+    st.markdown("#### Regla rápida: qué componente empuja el pH")
+    st.markdown(
+        "- **pCO₂ alto → pH tiende a bajar:** componente respiratorio acidificante; piensa en hipoventilación, obstrucción, enfermedad pulmonar o depresión del centro respiratorio.\n"
+        "- **pCO₂ bajo → pH tiende a subir:** componente respiratorio alcalinizante; piensa en hiperventilación por dolor, estrés, hipoxemia, fiebre o enfermedad sistémica.\n"
+        "- **HCO₃⁻ bajo → pH tiende a bajar:** componente metabólico acidificante; investiga pérdida de bicarbonato, lactato/cetonas, enfermedad renal, tóxicos y cloro.\n"
+        "- **HCO₃⁻ alto → pH tiende a subir:** componente metabólico alcalinizante; investiga vómitos/pérdida de cloro, diuréticos, contracción de volumen o aporte de álcalis."
+    )
+    st.markdown("#### Cómo reconocer el trastorno primario")
+    st.markdown(
+        "1. Compara el pH con el intervalo de referencia de la especie y la muestra para decidir si hay acidemia, alcalemia o pH en intervalo.\n"
+        "2. Mira qué componente acompaña esa dirección: pH bajo + HCO₃⁻ bajo sugiere acidosis metabólica; pH bajo + pCO₂ alto sugiere acidosis respiratoria. pH alto + HCO₃⁻ alto sugiere alcalosis metabólica; pH alto + pCO₂ bajo sugiere alcalosis respiratoria.\n"
+        "3. El otro componente puede moverse en sentido contrario como compensación. Si ambos componentes empujan el pH hacia la misma dirección, sospecha trastorno mixto. La compensación no se debe dar por adecuada sin compararla con una fórmula/protocolo veterinario y el tiempo de evolución.\n"
+        "4. Un pH dentro del intervalo no excluye enfermedad: dos trastornos opuestos pueden equilibrarlo. Revisa electrolitos, AG, lactato, muestra y evolución clínica."
     )
 
 with st.form("gas_interpretation_form"):
