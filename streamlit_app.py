@@ -926,7 +926,7 @@ with st.expander("Suplementación intravenosa de KCl", expanded=False):
             k_serum = st.number_input("Potasio sérico (mmol/L; numéricamente igual a mEq/L)", min_value=0.0, value=0.0, step=0.1, key="iv_k_serum")
             k_schedule = st.selectbox(
                 "Tabla orientativa",
-                ["AAHA 2024 · dosis por kg/h", "Tabla adjunta · mEq KCl/L y velocidad máxima", "Rangos de la primera foto · dosis por kg/h"],
+                ["AAHA 2024 · dosis por kg/h", "Tabla adjunta · mEq KCl/L y velocidad máxima", "Tabla complementaria · dosis de K (mEq/kg/h)"],
                 key="iv_k_schedule",
             )
             table_kcl_add_mEq_L = None
@@ -946,7 +946,7 @@ with st.expander("Suplementación intravenosa de KCl", expanded=False):
                     k_rate_default = 0.05
                 st.caption("AAHA 2024, dosis orientativas: <2,0: 0,5; 2,0–2,5: 0,3–0,4; 2,6–3,0: 0,2–0,25; 3,1–3,5: 0,1–0,15; >3,5: 0,05 mEq/kg/h.")
                 st.caption("La misma tabla muestra concentraciones de ejemplo a 60 mL/kg/día en un perro de 10 kg (25 mL/h): 200; 120–160; 80–100; 40–60; y 20 mEq/L, respectivamente. No son concentraciones universales: esta calculadora deriva la concentración del ritmo real introducido.")
-            elif k_schedule == "Rangos de la primera foto · dosis por kg/h":
+            elif k_schedule == "Tabla complementaria · dosis de K (mEq/kg/h)":
                 if k_serum <= 0:
                     k_rate_default = 0.0
                 elif k_serum > 3.5:
