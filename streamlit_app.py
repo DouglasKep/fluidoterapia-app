@@ -3197,6 +3197,19 @@ with st.expander("Intervalos de referencia para esta especie y muestra", expande
         gas_hco3_ref_high = st.number_input("HCO₃⁻ máximo (mmol/L)", value=float(gas_ref["HCO3"][1]), step=1.0, key=f"gas_hco3_high_{gas_range_key}")
     st.caption("Los intervalos IDEXX VetStat publicados para perros y gatos varían entre sangre arterial y venosa. El HCO₃⁻ se calcula en el analizador; confirma los valores locales antes de interpretarlos.")
 
+with st.expander("Qué significa cada parámetro", expanded=True):
+    st.markdown(
+        "- **pH:** resume el equilibrio ácido–base final de la muestra. Un pH bajo indica **acidemia** y uno alto, **alcalemia**, comparados con el intervalo de esa especie y tipo de muestra. Acidosis y alcalosis son los procesos que empujan el pH; no son sinónimos del valor medido.\n"
+        "- **pCO₂:** si la muestra es arterial corresponde a PaCO₂; si es venosa, PvCO₂. El CO₂ forma ácido carbónico y es el componente respiratorio. Retener CO₂ (pCO₂ alto) tiende a acidificar; eliminar más CO₂ (pCO₂ bajo) tiende a alcalinizar. La ventilación y la enfermedad pulmonar/vía aérea influyen en este valor.\n"
+        "- **HCO₃⁻ (bicarbonato):** es una base del sistema tampón y representa el componente metabólico en la interpretación convencional. Si baja, tiende a acidificar; si sube, tiende a alcalinizar. Lo regulan sobre todo los riñones y también cambia por pérdidas digestivas y otros procesos. En VetStat es un valor calculado a partir del pH y pCO₂, no una medición independiente.\n"
+        "- **Exceso de bases (BE):** estima el componente metabólico no respiratorio. Un BE negativo indica déficit de base (dirección acidificante); uno positivo, exceso de base (dirección alcalinizante). Es complementario y depende del cálculo del analizador.\n"
+        "- **Na⁺ (sodio):** principal catión extracelular; ayuda a valorar agua/electrolitos y participa en el cálculo del anion gap. No determina por sí solo si el trastorno primario es respiratorio o metabólico.\n"
+        "- **K⁺ (potasio):** catión importante para función muscular y cardíaca. Puede alterarse con trastornos ácido–base y es parte de la fórmula de anion gap que usa VetStat. Interpreta cambios relevantes con ECG y contexto clínico.\n"
+        "- **Cl⁻ (cloro):** anión principal que acompaña al sodio. Pérdidas de cloro, exceso relativo de cloro o ciertos fluidos pueden contribuir a alcalosis o acidosis metabólica, respectivamente. También entra en el cálculo del anion gap.\n"
+        "- **Anion gap (AG):** diferencia calculada entre cationes y aniones medidos; aproxima aniones no medidos, como lactato, cetonas o aniones urémicos. VetStat usa **(Na⁺ + K⁺) − (Cl⁻ + HCO₃⁻)**. Un AG alto orienta a investigar, pero no identifica por sí mismo la causa; la hipoalbuminemia puede reducirlo.\n"
+        "- **Lactato:** producto del metabolismo celular que puede aumentar por hipoperfusión/hipoxia, pero también por otras causas. Se interpreta con perfusión, oxigenación, enfermedad y tendencia; un valor aislado no diagnostica shock."
+    )
+
 with st.form("gas_interpretation_form"):
     gas1, gas2, gas3 = st.columns(3)
     with gas1:
