@@ -3155,3 +3155,259 @@ with pt_tab:
             "- [AEMPS: ficha técnica de Konakion 10 mg/mL y vías autorizadas](https://cima.aemps.es/cima/dochtml/ft/27262/)\n"
             "- [IDEXX: insertos y recursos Coag Dx](https://www.idexx.com/en/veterinary/support/documents-resources/coag-dx-analyzer-manuals-and-resources/)"
         )
+# Interpretador de gases sanguíneos — IDEXX VetStat (perros y gatos)
+st.divider()
+st.header("🫁 Interpretación de gases arteriales y venosos")
+st.caption(
+    "Orientación ácido–base para perros y gatos. Introduce los resultados del mismo informe y selecciona especie y muestra; "
+    "la interpretación no sustituye la evaluación clínica ni los intervalos impresos por el analizador."
+)
+st.caption("No existe una guía de consenso única y reciente que establezca fármacos y dosis para todos los trastornos ácido–base veterinarios. La app identifica cuándo una fuente da una pauta y cuándo la evidencia solo permite recomendar tratar la causa.")
+st.warning(
+    "Apoyo a la decisión veterinaria, no diagnóstico ni prescripción. La prioridad es identificar y tratar la causa. "
+    "No administres bicarbonato, fármacos ni bolos de fluidos solo por el pH o el anion gap."
+)
+
+GAS_VETSTAT_REFERENCE = {
+    ("Canino", "Arterial"): {"pH": (7.36, 7.44), "pCO2": (36, 44), "HCO3": (24, 26)},
+    ("Canino", "Venosa"): {"pH": (7.34, 7.46), "pCO2": (32, 49), "HCO3": (20, 29)},
+    ("Felino", "Arterial"): {"pH": (7.36, 7.44), "pCO2": (28, 32), "HCO3": (20, 22)},
+    ("Felino", "Venosa"): {"pH": (7.33, 7.41), "pCO2": (34, 38), "HCO3": (22, 24)},
+}
+
+gas_ctx1, gas_ctx2 = st.columns(2)
+with gas_ctx1:
+    gas_species = st.selectbox("Especie para la gasometría", ["Canino", "Felino"], key="gas_species")
+with gas_ctx2:
+    gas_sample = st.selectbox("Tipo de muestra", ["Arterial", "Venosa"], key="gas_sample")
+
+gas_ref = GAS_VETSTAT_REFERENCE[(gas_species, gas_sample)]
+gas_range_key = f"{gas_species.lower()}_{gas_sample.lower()}"
+st.caption("Se muestran intervalos iniciales de IDEXX VetStat. Confirma los del equipo/cassette y edítalos abajo si tu laboratorio usa otros.")
+with st.expander("Intervalos de referencia para esta especie y muestra", expanded=False):
+    gr1, gr2, gr3 = st.columns(3)
+    with gr1:
+        gas_ph_low = st.number_input("pH mínimo", value=float(gas_ref["pH"][0]), step=0.01, format="%.2f", key=f"gas_ph_low_{gas_range_key}")
+        gas_ph_high = st.number_input("pH máximo", value=float(gas_ref["pH"][1]), step=0.01, format="%.2f", key=f"gas_ph_high_{gas_range_key}")
+    with gr2:
+        gas_pco2_ref_low = st.number_input("pCO₂ mínimo (mmHg)", value=float(gas_ref["pCO2"][0]), step=1.0, key=f"gas_pco2_low_{gas_range_key}")
+        gas_pco2_ref_high = st.number_input("pCO₂ máximo (mmHg)", value=float(gas_ref["pCO2"][1]), step=1.0, key=f"gas_pco2_high_{gas_range_key}")
+    with gr3:
+        gas_hco3_ref_low = st.number_input("HCO₃⁻ mínimo (mmol/L)", value=float(gas_ref["HCO3"][0]), step=1.0, key=f"gas_hco3_low_{gas_range_key}")
+        gas_hco3_ref_high = st.number_input("HCO₃⁻ máximo (mmol/L)", value=float(gas_ref["HCO3"][1]), step=1.0, key=f"gas_hco3_high_{gas_range_key}")
+    st.caption("Los intervalos IDEXX VetStat publicados para perros y gatos varían entre sangre arterial y venosa. El HCO₃⁻ se calcula en el analizador; confirma los valores locales antes de interpretarlos.")
+
+with st.form("gas_interpretation_form"):
+    gas1, gas2, gas3 = st.columns(3)
+    with gas1:
+        gas_ph = st.number_input("pH", min_value=0.0, max_value=14.0, value=0.0, step=0.01, format="%.2f", key="gas_ph", help="Introduce 0 si no está disponible.")
+        gas_pco2 = st.number_input("pCO₂ (mmHg)", min_value=0.0, value=0.0, step=0.1, format="%.1f", key="gas_pco2", help="Introduce 0 si no está disponible.")
+    with gas2:
+        gas_hco3 = st.number_input("HCO₃⁻ (mmol/L)", min_value=0.0, value=0.0, step=0.1, format="%.1f", key="gas_hco3", help="Introduce 0 si no está disponible.")
+        gas_be = st.number_input("Exceso de bases (mmol/L; opcional)", value=0.0, step=0.5, format="%.1f", key="gas_be", help="Déjalo en 0 si no se midió o calculó.")
+    with gas3:
+        gas_na = st.number_input("Na⁺ (mmol/L; para AG)", min_value=0.0, value=0.0, step=0.1, format="%.1f", key="gas_na")
+        gas_k = st.number_input("K⁺ (mmol/L; para AG VetStat)", min_value=0.0, value=0.0, step=0.1, format="%.1f", key="gas_k")
+        gas_cl = st.number_input("Cl⁻ (mmol/L; para AG)", min_value=0.0, value=0.0, step=0.1, format="%.1f", key="gas_cl")
+    gas4, gas5, gas6 = st.columns(3)
+    with gas4:
+        gas_machine_ag = st.number_input("Anion gap del equipo (mmol/L; opcional)", min_value=0.0, value=0.0, step=0.1, format="%.1f", key="gas_machine_ag", help="Si lo introduces, se usa como resultado principal; si no, se calcula cuando hay datos suficientes.")
+    with gas5:
+        gas_ag_upper = st.number_input("Límite superior de AG de tu laboratorio (opcional)", min_value=0.0, value=0.0, step=0.5, format="%.1f", key="gas_ag_upper", help="VetStat informa AG calculado, pero no asigna un intervalo de referencia universal. Introduce aquí el límite validado por tu laboratorio para habilitar la clasificación.")
+    with gas6:
+        gas_lactate = st.number_input("Lactato (mmol/L; opcional)", min_value=0.0, value=0.0, step=0.1, format="%.1f", key="gas_lactate")
+    gas_stabilized = st.checkbox(
+        "Perfusión y oxigenación corregidas; persiste acidosis metabólica grave",
+        key="gas_stabilized",
+        help="Marca solo tras evaluación clínica y tratamiento inicial. No usar la casilla como criterio aislado para administrar bicarbonato.",
+    )
+    gas_bicarb_target = st.selectbox(
+        "Objetivo inicial de HCO₃⁻ si el veterinario decide usar bicarbonato",
+        [10.0, 15.0],
+        format_func=lambda value: f"{value:.0f} mmol/L",
+        key="gas_bicarb_target",
+    )
+    gas_refractory_alkalosis = st.checkbox(
+        "Alcalosis metabólica confirmada, persistente y refractaria tras corregir causa, volumen y electrolitos",
+        key="gas_refractory_alkalosis",
+        help="No marcar para una alteración aislada ni antes de corregir hipocloremia/hipopotasemia y valorar el estado de volumen.",
+    )
+    gas_submit = st.form_submit_button("Interpretar resultados", type="primary")
+
+if gas_submit:
+    if gas_ph <= 0 and gas_hco3 <= 0 and gas_pco2 <= 0:
+        st.info("Introduce al menos pH y uno de los componentes (pCO₂ o HCO₃⁻) para orientar el trastorno.")
+    else:
+        gas_pH_acidemia = gas_ph > 0 and gas_ph < gas_ph_low
+        gas_pH_alkalemia = gas_ph > gas_ph_high
+        gas_co2_high = gas_pco2 > 0 and gas_pco2 > gas_pco2_ref_high
+        gas_co2_low = gas_pco2 > 0 and gas_pco2 < gas_pco2_ref_low
+        gas_hco3_low_flag = gas_hco3 > 0 and gas_hco3 < gas_hco3_ref_low
+        gas_hco3_high_flag = gas_hco3 > 0 and gas_hco3 > gas_hco3_ref_high
+
+        gas_patterns = []
+        if gas_pH_acidemia:
+            if gas_hco3_low_flag and gas_co2_high:
+                gas_patterns.append("Acidemia con componentes metabólico y respiratorio en dirección acidificante: trastorno mixto probable.")
+            elif gas_hco3_low_flag:
+                gas_patterns.append("Acidemia con componente metabólico (HCO₃⁻ bajo); valorar compensación respiratoria y causa primaria.")
+            elif gas_co2_high:
+                gas_patterns.append("Acidemia con componente respiratorio (pCO₂ alto); valorar compensación metabólica y causa primaria.")
+            else:
+                gas_patterns.append("Acidemia por pH, pero los componentes disponibles no muestran el patrón típico; revisa muestra, unidades y trastorno mixto.")
+        elif gas_pH_alkalemia:
+            if gas_hco3_high_flag and gas_co2_low:
+                gas_patterns.append("Alcalemia con componentes metabólico y respiratorio en dirección alcalinizante: trastorno mixto probable.")
+            elif gas_hco3_high_flag:
+                gas_patterns.append("Alcalemia con componente metabólico (HCO₃⁻ alto); valorar compensación respiratoria y causa primaria.")
+            elif gas_co2_low:
+                gas_patterns.append("Alcalemia con componente respiratorio (pCO₂ bajo); valorar compensación metabólica y causa primaria.")
+            else:
+                gas_patterns.append("Alcalemia por pH, pero los componentes disponibles no muestran el patrón típico; revisa muestra, unidades y trastorno mixto.")
+        elif gas_ph > 0:
+            gas_patterns.append("pH dentro del intervalo seleccionado. Puede haber compensación o trastorno mixto; un pH normal no excluye alteración ácido–base.")
+            if gas_hco3_low_flag and gas_co2_high:
+                gas_patterns.append("HCO₃⁻ bajo junto con pCO₂ alto sugiere dos componentes acidificantes pese al pH en intervalo.")
+            elif gas_hco3_high_flag and gas_co2_low:
+                gas_patterns.append("HCO₃⁻ alto junto con pCO₂ bajo sugiere dos componentes alcalinizantes pese al pH en intervalo.")
+
+        gas_ag = gas_machine_ag if gas_machine_ag > 0 else None
+        gas_ag_formula = "resultado introducido del equipo"
+        if gas_ag is None and gas_na > 0 and gas_cl > 0 and gas_hco3 > 0:
+            if gas_k > 0:
+                gas_ag = (gas_na + gas_k) - (gas_cl + gas_hco3)
+                gas_ag_formula = "(Na⁺ + K⁺) − (Cl⁻ + HCO₃⁻), fórmula IDEXX VetStat"
+            else:
+                gas_ag = gas_na - (gas_cl + gas_hco3)
+                gas_ag_formula = "Na⁺ − (Cl⁻ + HCO₃⁻), sin K⁺; no equivale al cálculo VetStat"
+
+        st.subheader("Interpretación orientativa")
+        if gas_ph > 0:
+            gas_ph_label = "acidemia" if gas_pH_acidemia else "alcalemia" if gas_pH_alkalemia else "pH dentro del intervalo"
+            st.metric("Estado del pH", f"{gas_ph_label} · {gas_ph:.2f}", f"Referencia {gas_ph_low:.2f}–{gas_ph_high:.2f}")
+        for gas_pattern in gas_patterns:
+            st.markdown(f"- {gas_pattern}")
+        with st.expander("¿Por qué es ácida/básica y respiratoria/metabólica?", expanded=True):
+            st.markdown(
+                f"1. **El pH determina el estado observado:** en esta muestra, el intervalo seleccionado es {gas_ph_low:.2f}–{gas_ph_high:.2f}. "
+                "Un pH bajo se llama *acidemia* y uno alto *alcalemia*. Acidemia/alcalemia describen el resultado medido; *acidosis/alcalosis* nombran los procesos que empujan el pH hacia abajo o hacia arriba."
+            )
+            st.markdown(
+                "2. **El pCO₂ representa el componente respiratorio:** el CO₂ forma ácido carbónico en sangre. Si sube, tiende a bajar el pH; si baja, tiende a subirlo. La ventilación regula cuánto CO₂ se elimina."
+            )
+            st.markdown(
+                "3. **El HCO₃⁻ representa el componente metabólico en la lectura convencional:** es una base del sistema tampón. Si baja, tiende a bajar el pH; si sube, tiende a elevarlo. Riñones, pérdidas digestivas y otros procesos metabólicos cambian su concentración. En VetStat, el HCO₃⁻ del informe es calculado a partir del pH y el pCO₂, no es una medición independiente."
+            )
+            if gas_hco3_low_flag:
+                st.write(f"- En este resultado, HCO₃⁻ = {gas_hco3:.1f} mmol/L está por debajo del intervalo elegido ({gas_hco3_ref_low:.1f}–{gas_hco3_ref_high:.1f}); por eso aporta una dirección metabólica acidificante.")
+            elif gas_hco3_high_flag:
+                st.write(f"- En este resultado, HCO₃⁻ = {gas_hco3:.1f} mmol/L está por encima del intervalo elegido ({gas_hco3_ref_low:.1f}–{gas_hco3_ref_high:.1f}); por eso aporta una dirección metabólica alcalinizante.")
+            elif gas_hco3 > 0:
+                st.write(f"- HCO₃⁻ = {gas_hco3:.1f} mmol/L está dentro del intervalo seleccionado; no muestra una desviación metabólica evidente según ese límite.")
+            if gas_co2_high:
+                st.write(f"- pCO₂ = {gas_pco2:.1f} mmHg está por encima del intervalo elegido ({gas_pco2_ref_low:.1f}–{gas_pco2_ref_high:.1f}); retener CO₂ aporta una dirección respiratoria acidificante.")
+            elif gas_co2_low:
+                st.write(f"- pCO₂ = {gas_pco2:.1f} mmHg está por debajo del intervalo elegido ({gas_pco2_ref_low:.1f}–{gas_pco2_ref_high:.1f}); eliminar más CO₂ aporta una dirección respiratoria alcalinizante.")
+            elif gas_pco2 > 0:
+                st.write(f"- pCO₂ = {gas_pco2:.1f} mmHg está dentro del intervalo seleccionado; no muestra una desviación respiratoria evidente según ese límite.")
+            if gas_pH_acidemia and gas_hco3_low_flag and gas_co2_low:
+                st.info("El HCO₃⁻ bajo explica una dirección acidificante; el pCO₂ bajo va en dirección contraria y puede ser compensación respiratoria. Para confirmar si compensa adecuadamente o existe un segundo trastorno, calcula la compensación con un método veterinario validado.")
+            elif gas_pH_acidemia and gas_co2_high and gas_hco3_high_flag:
+                st.info("El pCO₂ alto explica una dirección acidificante; el HCO₃⁻ alto va en dirección contraria y puede ser compensación metabólica. Una respuesta fuera de lo esperado puede indicar un trastorno adicional.")
+            elif gas_pH_alkalemia and gas_hco3_high_flag and gas_co2_high:
+                st.info("El HCO₃⁻ alto explica una dirección alcalinizante; el pCO₂ alto va en dirección contraria y puede ser compensación respiratoria.")
+            elif gas_pH_alkalemia and gas_co2_low and gas_hco3_low_flag:
+                st.info("El pCO₂ bajo explica una dirección alcalinizante; el HCO₃⁻ bajo va en dirección contraria y puede ser compensación metabólica.")
+            elif (gas_pH_acidemia and gas_hco3_low_flag and gas_co2_high) or (gas_pH_alkalemia and gas_hco3_high_flag and gas_co2_low):
+                st.info("Ambos componentes empujan el pH en la misma dirección; esto apoya un trastorno mixto, aunque debe confirmarse con el contexto, compensación esperada y calidad de muestra.")
+            elif gas_ph > 0 and not gas_pH_acidemia and not gas_pH_alkalemia and gas_hco3_low_flag and gas_co2_low:
+                st.info("Con pH en intervalo, HCO₃⁻ bajo y pCO₂ bajo pueden representar acidosis metabólica con compensación respiratoria o dos trastornos simultáneos. Comprueba la compensación esperada y la evolución.")
+            elif gas_ph > 0 and not gas_pH_acidemia and not gas_pH_alkalemia and gas_hco3_high_flag and gas_co2_high:
+                st.info("Con pH en intervalo, HCO₃⁻ alto y pCO₂ alto pueden representar acidosis respiratoria con compensación metabólica o dos trastornos simultáneos. Comprueba la compensación esperada y la evolución.")
+            st.caption("La compensación no suele normalizar por completo el pH. Un pH dentro del intervalo no excluye dos procesos simultáneos; compara siempre con una respuesta compensatoria validada para perros/gatos y para sangre arterial/venosa.")
+        if gas_be != 0:
+            st.caption(f"Exceso de bases introducido: {gas_be:+.1f} mmol/L; úsalo como dato complementario junto con HCO₃⁻, pCO₂ y el contexto.")
+
+        if gas_ag is not None:
+            st.metric("Anion gap", f"{gas_ag:.1f} mmol/L", gas_ag_formula)
+            if gas_ag_upper > 0:
+                st.write("**AG:** " + ("por encima del límite de referencia introducido." if gas_ag > gas_ag_upper else "no supera el límite superior introducido."))
+                if gas_ag > gas_ag_upper:
+                    st.info("Un AG elevado apoya acumulación de aniones no medidos, pero no identifica la causa. Correlaciona con lactato, β-hidroxibutirato/cetonas, función renal, tóxicos y evolución. La hipoalbuminemia puede reducir el AG.")
+            else:
+                st.caption("No se clasifica como alto/bajo porque no se introdujo el límite superior de referencia del laboratorio. El VetStat calcula AG como (Na⁺ + K⁺) − (Cl⁻ + HCO₃⁻); sus parámetros calculados, salvo HCO₃⁻, no tienen intervalo de referencia universal en la guía del equipo.")
+        if gas_lactate > 0:
+            st.write(f"**Lactato introducido:** {gas_lactate:.1f} mmol/L. Valora perfusión, oxigenación y causa; interprétalo con el intervalo del analizador y la tendencia.")
+
+        st.markdown("#### Qué orientar / revisar")
+        if gas_pH_acidemia or gas_hco3_low_flag:
+            st.markdown(
+                "- **Componente metabólico acidificante:** investigar hipoperfusión/shock y lactato, diarrea o pérdida de bicarbonato, cetoacidosis, enfermedad renal, tóxicos y cloro alto. Corrige la causa y la perfusión si están comprometidas; selecciona cristaloide según electrolitos y estado hemodinámico. Una solución rica en cloro puede contribuir a acidosis hiperclorémica.\n"
+                "- **Bicarbonato sódico:** no es tratamiento rutinario de la acidemia; puede causar hipernatremia, hipopotasemia, hipocalcemia, sobrecarga y generar CO₂. Considerarlo solo en situaciones graves seleccionadas bajo monitorización y protocolo veterinario."
+            )
+            gas_severe_metabolic_acidosis = gas_hco3 > 0 and (
+                gas_hco3 < 10 or (gas_ph > 0 and gas_ph < 6.9)
+            ) and not gas_pH_alkalemia
+            if gas_severe_metabolic_acidosis and gas_stabilized and not gas_co2_high:
+                gas_bicarb_mEq = max(0.0, 0.3 * (gas_bicarb_target - gas_hco3) * weight)
+                st.markdown("#### Pauta farmacológica de referencia: bicarbonato sódico")
+                st.warning(
+                    "No existe una pauta de consenso universal. El MSD Veterinary Manual (manual clínico de referencia, no guía formal de consenso) describe considerar bicarbonato con cautela si persiste acidosis metabólica grave "
+                    "(p. ej., HCO₃⁻ <10 mmol/L o pH <6,9) tras corregir perfusión y oxigenación. No se recomienda para acidosis por hipoperfusión antes de tratar la causa."
+                )
+                st.metric(
+                    f"Cantidad teórica para objetivo {gas_bicarb_target:.0f} mmol/L",
+                    f"{gas_bicarb_mEq:.1f} mEq",
+                    f"0,3 × ({gas_bicarb_target:.0f} − {gas_hco3:.1f}) × {weight:.2f} kg",
+                )
+                st.markdown(
+                    "**Administración orientativa:** bicarbonato sódico IV, calculado para una corrección parcial inicial a HCO₃⁻ 10–15 mmol/L; "
+                    "la fuente recomienda administración cautelosa y control estrecho, pero no fija una velocidad universal. "
+                    "No administrar como bolo rápido ni mezclar con calcio u otros fármacos sin comprobar compatibilidad."
+                )
+                st.caption(
+                    "Repetir gasometría y controlar Na⁺, K⁺, calcio ionizado, ventilación/CO₂, estado de volumen y pH antes de considerar más. "
+                    "La cifra es una estimación, no una orden de administración. Confirma concentración del producto y protocolo del hospital."
+                )
+            elif gas_severe_metabolic_acidosis and gas_co2_high:
+                st.warning("Acidosis metabólica grave con pCO₂ elevado: no se calcula bicarbonato automáticamente porque la ventilación/retención de CO₂ puede empeorar la acidemia. Requiere valoración intensiva y corrección de la causa respiratoria y metabólica.")
+            elif gas_severe_metabolic_acidosis:
+                st.info("Criterio de acidosis grave: el MSD describe considerar bicarbonato solo si la acidosis persiste después de corregir perfusión y oxigenación. Marca esa condición clínica y vuelve a interpretar para mostrar el cálculo orientativo.")
+        if gas_pH_alkalemia or gas_hco3_high_flag:
+            st.markdown(
+                "- **Componente metabólico alcalinizante:** buscar vómitos/aspiración gástrica, diuréticos, hipocloremia e hipopotasemia; revisar y corregir pérdidas, cloro, potasio y volumen solo si el paciente lo requiere. En alcalosis hipoclorémica sensible a cloro, NaCl 0,9% puede ser apropiado con reevaluación; considerar cardiopatía/nefropatía y vigilar cloro para evitar exceso.\n"
+                "- Revisa alcalosis por contracción, administración de bicarbonato/citrato y causas endocrinas o renales si persiste; no se recomienda un fármaco corrector universal."
+            )
+            if gas_refractory_alkalosis:
+                st.markdown("#### Opciones farmacológicas para casos refractarios")
+                st.markdown(
+                    "- **Acetazolamida:** la revisión veterinaria de 2026 la contempla en casos resistentes seleccionados, como alternativa para aumentar la excreción de bicarbonato. Puede agravar hipovolemia, hipopotasemia o acidosis; comprobar función renal, cloro, potasio y estado de volumen, y seguir gases/electrolitos.\n"
+                    "- **Espironolactona:** considerar únicamente si se identifica un mecanismo mineralocorticoide/cloruro-resistente y dentro del tratamiento de la causa. Vigilar potasio y función renal."
+                )
+                st.info(
+                    "La fuente de alcalosis citada no establece dosis veterinarias ni una pauta universal para estos fármacos; por eso esta app no calcula mg/kg. "
+                    "La revisión de 2026 es una revisión clínica, no una guía formal de consenso: contempla acetazolamida en casos resistentes seleccionados y espironolactona cuando hay una causa mineralocorticoide/cloruro-resistente. No extrapolar dosis de cardiología."
+                )
+        if gas_co2_high or gas_co2_low:
+            st.markdown(
+                "- **Componente respiratorio:** evalúa ventilación, vía aérea, dolor/sedación, enfermedad pulmonar, perfusión y oxigenación. Trata la causa; el soporte ventilatorio se decide por evaluación clínica. El pO₂ venoso no sirve para valorar oxigenación arterial."
+            )
+        if gas_ag is not None and gas_ag_upper > 0 and gas_ag > gas_ag_upper:
+            st.markdown("- **AG por encima del límite local:** prioriza búsqueda de lactato, cetonas, uremia y tóxicos; interpreta junto a albúmina, electrolitos, brecha delta si el centro la utiliza y evolución seriada.")
+        st.caption("La compensación no se cuantifica aquí con una fórmula humana extrapolada: comprueba la respuesta esperada con un protocolo veterinario validado y considera trastornos mixtos.")
+
+        if gas_ph > 0 and (gas_ph < 7.10 or gas_ph > 7.60):
+            st.error("pH marcadamente anormal: requiere valoración veterinaria urgente, confirmación de la muestra y monitorización; el número por sí solo no determina un tratamiento.")
+        elif gas_ph > 0 and (gas_ph < 7.20 or gas_ph > 7.50):
+            st.warning("Alteración importante del pH: correlaciona de inmediato con estado clínico, causa, electrolitos y tendencia; considera monitorización intensiva según el paciente.")
+
+        with st.expander("Fuentes y límites de interpretación"):
+            st.markdown(
+                "- [IDEXX VetStat — guía oficial del operador](https://www.idexx.com/files/vetstat-operators-guide-en.pdf): intervalos por especie y muestra; AG calculado con K⁺; no asigna intervalos de referencia universales a los parámetros calculados salvo HCO₃⁻.\n"
+                "- [AAHA 2024 — fluidoterapia en pacientes enfermos](https://www.aaha.org/resources/2024-aaha-fluid-therapy-guidelines-for--dogs-and-cats/section-5-fluid-therapy-in-ill-patients/): consideración del cloro y fluidoterapia individualizada.\n"
+                "- [MSD Veterinary Manual — monitorización del paciente crítico](https://www.msdvetmanual.com/emergency-medicine-and-critical-care/monitoring-the-critically-ill-small-animal/monitoring-the-critically-ill-small-animal-using-the-rule-of-20): evaluación ácido–base, AG y abordaje de hiperlactatemia.\n"
+                "- [Cardoso Rabelo & de Morais, 2026 — Quick Reference on Metabolic Alkalosis](https://doi.org/10.1016/j.cvsm.2025.09.023): revisión clínica veterinaria de alcalosis metabólica.\n"
+                "- [Clinical use of sodium bicarbonate in small animals (2025)](https://doi.org/10.1111/jsap.70174): cohorte clínica descriptiva; no establece una pauta universal.\n"
+                "- [Rabozzi & Oricco, JVIM (2025)](https://doi.org/10.1111/jvim.70099): ensayo aleatorizado multicéntrico en 46 perros con acidosis metabólica no láctica; estudió una solución H-SID preparada para el estudio frente a Ringer lactato. No es una fórmula comercial universal ni se extrapola a acidosis láctica/perfusión reversible."
+            )
+        st.caption("Los rangos IDEXX mostrados son puntos de partida publicados para VetStat y dependen de especie y muestra. Confirma los ajustes locales, el tipo de cassette, manejo preanalítico y método. Esta herramienta no sustituye gasometría seriada, exploración ni protocolos del hospital.")
