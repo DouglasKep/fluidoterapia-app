@@ -3184,6 +3184,44 @@ st.warning(
     "No administres bicarbonato, fármacos ni bolos de fluidos solo por el pH o el anion gap."
 )
 
+with st.expander("¿Cuándo conviene medir gases y qué muestra elegir?", expanded=False):
+    st.markdown(
+        "La gasometría es más útil cuando responde una pregunta clínica concreta, ayuda a priorizar pruebas/tratamiento o permite seguir una intervención. No es necesario pedirla de rutina a todo paciente estable."
+    )
+    st.markdown("#### Situaciones en las que suele aportar información")
+    st.markdown(
+        "- **Dificultad respiratoria o sospecha de fallo respiratorio:** disnea, cianosis, respiración anormal, enfermedad pulmonar/vía aérea, derrame pleural, edema pulmonar, trauma torácico o deterioro respiratorio. Si se necesita valorar oxigenación (PaO₂), se requiere muestra arterial.\n"
+        "- **Oxígeno suplementario, anestesia, intubación o ventilación mecánica:** para evaluar ventilación/CO₂ y, con sangre arterial, oxigenación; repetir según evolución y cambios del soporte.\n"
+        "- **Shock, perfusión deficiente o paciente crítico:** colapso, hipotensión, pulsos débiles, alteración del estado mental, sepsis, hemorragia, deshidratación grave o parada/reanimación. Puede ayudar a valorar acidemia, ventilación, lactato y respuesta a la estabilización.\n"
+        "- **Sospecha de trastorno metabólico importante:** cetoacidosis/diabetes descompensada, enfermedad renal/uremia, vómitos o diarrea intensos/prolongados, obstrucción gastrointestinal, intoxicaciones, convulsiones prolongadas o alteraciones relevantes de electrolitos.\n"
+        "- **Seguimiento de una intervención o cambio clínico:** después de corregir perfusión/oxigenación, modificar ventilación u oxígeno, administrar bicarbonato en un caso seleccionado, o cuando el paciente empeora pese al tratamiento. Interpretar tendencias con muestras comparables."
+    )
+    st.info(
+        "**Consenso específico sobre sepsis (2026):** en perros con infección se sugiere medir gases, electrolitos y lactato para ayudar a identificar sepsis o gravedad; esos resultados no son requisito para diagnosticar sepsis. En gatos, el consenso considera insuficiente la evidencia para recomendarlo con ese fin."
+    )
+    st.info(
+        "**Parada cardiorrespiratoria (RECOVER 2024):** el consenso prioriza capnografía (ETCO₂) durante RCP y lactato seriado tras retorno de circulación. La consideración de bicarbonato cuando el pH medido es <7 se limita a RCP prolongada; no es una pauta general para cualquier paciente crítico."
+    )
+    st.markdown("#### Arterial o venosa")
+    st.markdown(
+        "- **Arterial:** preferirla cuando la pregunta principal es si el pulmón está oxigenando adecuadamente o se necesita PaO₂/gradiente alveoloarterial. Es también útil para ventilación y ácido–base.\n"
+        "- **Venosa central o yugular:** suele bastar para orientar pH, bicarbonato y estado ácido–base; el CO₂ venoso puede ayudar a estimar ventilación, pero no sustituye PaCO₂ en todos los casos.\n"
+        "- **Venosa periférica:** es más sencilla y puede servir para ácido–base en muchos pacientes; con perfusión periférica mala, el pH y pCO₂ de esa extremidad pueden diferir del estado sistémico.\n"
+        "- **No uses PvO₂ o saturación venosa para descartar hipoxemia arterial.** En shock grave o tras parada, las diferencias arterio-venosas pueden aumentar. Si el paciente está inestable, estabilizar no debe retrasarse para obtener la muestra."
+    )
+    st.caption("Combina la gasometría con exploración, pulsioximetría, electrolitos, lactato y otras pruebas. La elección del sitio de muestra, el manejo preanalítico y la repetición corresponden al equipo veterinario.")
+    st.markdown("#### Fuentes para estas indicaciones")
+    st.markdown(
+        "- [IDEXX VetStat — guía oficial del operador](https://www.idexx.com/files/vetstat-operators-guide-en.pdf): fuente primaria del equipo; indica que la muestra arterial se necesita para interpretar pO₂ y que la venosa sirve para los demás parámetros del cassette.\n"
+        "- [MSD Veterinary Manual — monitorización del paciente crítico](https://www.msdvetmanual.com/emergency-medicine-and-critical-care/monitoring-the-critically-ill-small-animal/monitoring-the-critically-ill-small-animal-using-the-rule-of-20): evaluación de hipoxemia/hipercarbia y seguimiento de pacientes con compromiso respiratorio.\n"
+        "- [JVEC (2026) — perros con hiperlactatemia, 3.866 casos](https://doi.org/10.1111/vec.70148): estudio retrospectivo que documenta trastornos ácido–base en pacientes de urgencias; apoya interpretar lactato y gasometría dentro del cuadro clínico, no como cribado aislado.\n"
+        "- [Consenso JVEC (2026) — definición y criterios clínicos de sepsis en perros y gatos](https://doi.org/10.1111/vec.70129): sugiere gases, electrolitos y lactato para apoyar identificación/gravedad en perros con infección; evidencia insuficiente para esa recomendación en gatos.\n"
+        "- [RECOVER (2024) — consenso internacional de RCP y monitorización](https://doi.org/10.1111/vec.13391): específico de parada cardiorrespiratoria y cuidados periparada, no una indicación universal de gasometría para todos los críticos.\n"
+        "- [JVEC (2025) — perros y gatos con cetosis diabética, 96 casos](https://doi.org/10.1111/vec.13447): estudio clínico retrospectivo con gasometría venosa y análisis ácido–base.\n"
+        "- [JVEC (2026) — dilatación-vólvulo gástrico, 100 perros](https://doi.org/10.1111/vec.70108): estudio de urgencias con gases venosos y análisis ácido–base.\n"
+        "- [JVMS (2015) — comparación de sangre venosa central y arterial en perros y gatos](https://doi.org/10.1292/jvms.14-0503): comparación pareada pequeña (6 perros y 5 gatos); muestra por qué no deben tratarse los valores arteriales y venosos como intercambiables."
+    )
+
 GAS_VETSTAT_REFERENCE = {
     ("Canino", "Arterial"): {"pH": (7.36, 7.44), "pCO2": (36, 44), "HCO3": (24, 26)},
     ("Canino", "Venosa"): {"pH": (7.34, 7.46), "pCO2": (32, 49), "HCO3": (20, 29)},
@@ -3456,6 +3494,13 @@ if gas_submit:
                 "- [MSD Veterinary Manual — monitorización del paciente crítico](https://www.msdvetmanual.com/emergency-medicine-and-critical-care/monitoring-the-critically-ill-small-animal/monitoring-the-critically-ill-small-animal-using-the-rule-of-20): evaluación ácido–base, AG y abordaje de hiperlactatemia.\n"
                 "- [Cardoso Rabelo & de Morais, 2026 — Quick Reference on Metabolic Alkalosis](https://doi.org/10.1016/j.cvsm.2025.09.023): revisión clínica veterinaria de alcalosis metabólica.\n"
                 "- [Clinical use of sodium bicarbonate in small animals (2025)](https://doi.org/10.1111/jsap.70174): cohorte clínica descriptiva; no establece una pauta universal.\n"
-                "- [Rabozzi & Oricco, JVIM (2025)](https://doi.org/10.1111/jvim.70099): ensayo aleatorizado multicéntrico en 46 perros con acidosis metabólica no láctica; estudió una solución H-SID preparada para el estudio frente a Ringer lactato. No es una fórmula comercial universal ni se extrapola a acidosis láctica/perfusión reversible."
+                "- [Rabozzi & Oricco, JVIM (2025)](https://doi.org/10.1111/jvim.70099): ensayo aleatorizado multicéntrico en 46 perros con acidosis metabólica no láctica; estudió una solución H-SID preparada para el estudio frente a Ringer lactato. No es una fórmula comercial universal ni se extrapola a acidosis láctica/perfusión reversible.\n"
+                "- [MSD Veterinary Manual — evaluación respiratoria del paciente crítico](https://www.msdvetmanual.com/emergency-medicine-and-critical-care/monitoring-the-critically-ill-small-animal/monitoring-the-critically-ill-small-animal-using-the-rule-of-20): gasometría arterial para hipoxemia/hipercapnia y monitorización durante ventilación.\n"
+                "- [Today's Veterinary Practice — Practitioner’s Acid–Base Primer: Obtaining & Interpreting Blood Gases](https://todaysveterinarypractice.com/clinical-pathology/the-practitioners-acid-base-primer-obtaining-interpreting-blood-gases/): revisión educativa de indicaciones y diferencias entre muestras arteriales y venosas.\n"
+                "- [JVEC (2026) — perros con hiperlactatemia, 3.866 casos](https://doi.org/10.1111/vec.70148): estudio clínico retrospectivo.\n"
+                "- [Consenso JVEC (2026) — sepsis en perros y gatos](https://doi.org/10.1111/vec.70129): recomendaciones diferenciadas para perros y gatos sobre gases, electrolitos y lactato.\n"
+                "- [RECOVER (2024) — RCP en perros y gatos](https://doi.org/10.1111/vec.13391): consenso con recomendaciones GRADE para RCP/monitorización periparada.\n"
+                "- [JVEC (2025) — cetosis diabética canina/felina, 96 casos](https://doi.org/10.1111/vec.13447): estudio clínico retrospectivo con gases venosos.\n"
+                "- [JVMS (2015) — comparación de gases venosos centrales y arteriales](https://doi.org/10.1292/jvms.14-0503): estudio pequeño en perros y gatos."
             )
         st.caption("Los rangos IDEXX mostrados son puntos de partida publicados para VetStat y dependen de especie y muestra. Confirma los ajustes locales, el tipo de cassette, manejo preanalítico y método. Esta herramienta no sustituye gasometría seriada, exploración ni protocolos del hospital.")
